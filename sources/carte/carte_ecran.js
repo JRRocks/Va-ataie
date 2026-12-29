@@ -84,7 +84,7 @@ function creerCarteEcran(reel, o) {                                    // o : et
     ui.querySelector('[data-a=moins]').setAttribute('aria-label', 'Éloigner'); ui.querySelector('[data-a=plus]').setAttribute('aria-label', 'Rapprocher'); sale = true;
   }
   function voir(I, bateau) { mode = 'lagon'; sel = I; cadrer([I], 1.02, bateau); panneau(); }
-  function ouvrir() { if (ouverte || !o.enJeu() || !reel.actif) return; ouverte = true; doigts.clear(); gr.hidden = false; o.pause(true); const p = reel.proches[0]; if (p && p.cote < 1500) voir(p, true); else { mode = 'lagon'; sel = null; V.cx = G.x; V.cz = G.z; V.e = Math.min(innerWidth, innerHeight) / Math.max(3000, (p ? p.cote + p.r : 0) * 2.3); panneau(); } ui.querySelector('.fort').focus({ preventScroll: true }); }
+  function ouvrir() { if (ouverte || !o.enJeu() || !reel.actif || !o.visible()) return; ouverte = true; doigts.clear(); gr.hidden = false; o.pause(true); const p = reel.proches[0]; if (p && p.cote < 1500) voir(p, true); else { mode = 'lagon'; sel = null; V.cx = G.x; V.cz = G.z; V.e = Math.min(innerWidth, innerHeight) / Math.max(3000, (p ? p.cote + p.r : 0) * 2.3); panneau(); } ui.querySelector('.fort').focus({ preventScroll: true }); }
   function fermer() { if (!ouverte) return; ouverte = false; gr.hidden = true; for (const I of reel.iles) I.garde = false; o.pause(false); }
   const charger = async I => { I.garde = true; if (I.etat === 0) reel.charger(I); for (let i = 0; i < 200 && I.etat === 1; i++) await new Promise(r => setTimeout(r, 50)); return I.etat === 2; };
 
