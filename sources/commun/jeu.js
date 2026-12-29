@@ -51,15 +51,15 @@
 
   // ---------- état ----------
   let s = nouvelEtat({ cap: 90 * RAD, ecoute: .3, vx: 2.5 }), reg = { min: 0, max: 0, ideal: 0 }, n = -1, L = { e: 0, j: 0, t: 0 }, shunts = 0, joue = false, refus = '', refusT = 0, t = 0, forceVent = 6, felicite = 0;
-  pas(s, 1e-4);
+  PHYSIQUE.pas(s, 1e-4);
   const C = { ciel: 0, az: 0, de: .19, di: 1, oa: 0, oe: 0 };
   C.az = s.cap + Math.PI - .7;
 
   // Les trois pirogues : leçon « navigation libre », affichage, physique, textes des commandes.
   const BATEAUX = [
-    { id: 'camakau', go: LIBRE, nom: 'Camakau', dit: 'Fidji, un flotteur, une voile', vue: camakau, neuf: nouvelEtat, bome: angleBome, regle: meilleurReglage, avance: pas, refus: refusShunt, bouton: 'Changer de bout', eq: ['coque', 'flotteur'], aide: '↑ ↓ écoute · Espace changer', loin: 14.5, haut: 0 },
-    { id: 'pahi', go: PAHI, nom: 'Pahi', dit: 'Tahiti, deux coques, deux voiles', vue: pahi, neuf: nouveauPahi, bome: bomePahi, regle: reglagePahi, avance: pasPahi, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ les deux · ← → arrière · Espace virer', loin: 17.5, haut: .9 },
-    { id: 'holopuni', go: HOLO, nom: 'Holopuni', dit: 'Hawaï, deux balanciers, une voile', vue: holopuni, neuf: nouveauHolo, bome: bomeHolo, regle: reglageHolo, avance: pasHolo, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ écoute · Espace virer', loin: 15, haut: .5 },
+    { id: 'camakau', go: LIBRE, nom: 'Camakau', dit: 'Fidji, un flotteur, une voile', vue: camakau, neuf: nouvelEtat, bome: angleBome, regle: PHYSIQUE.meilleurReglage, avance: PHYSIQUE.pas, refus: refusShunt, bouton: 'Changer de bout', eq: ['coque', 'flotteur'], aide: '↑ ↓ écoute · Espace changer', loin: 14.5, haut: 0 },
+    { id: 'pahi', go: PAHI, nom: 'Pahi', dit: 'Tahiti, deux coques, deux voiles', vue: pahi, neuf: nouveauPahi, bome: bomePahi, regle: PHYSIQUE.reglagePahi, avance: PHYSIQUE.pasPahi, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ les deux · ← → arrière · Espace virer', loin: 17.5, haut: .9 },
+    { id: 'holopuni', go: HOLO, nom: 'Holopuni', dit: 'Hawaï, deux balanciers, une voile', vue: holopuni, neuf: nouveauHolo, bome: bomeHolo, regle: PHYSIQUE.reglageHolo, avance: PHYSIQUE.pasHolo, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ écoute · Espace virer', loin: 15, haut: .5 },
   ];
   let bateau = BATEAUX[0]; const avance = (s, dt) => bateau.avance(s, dt), refusVirage = s => bateau.refus(s);
   function habiller(b) {                             // pirogue affichée et commandes qui vont avec
