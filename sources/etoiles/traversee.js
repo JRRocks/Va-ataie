@@ -48,7 +48,7 @@ function creerTraversee(J) {
   function choisir() {
     const o = (v, t) => `<option value="${v}"${v === choix.route ? ' selected' : ''}>${t}</option>`;
     carte(`<h2>Naviguer de nuit</h2><p>Pas de boussole. Une étoile basse montre toujours la même direction : garde-la à la même place, et change quand elle monte trop ou glisse de côté.</p>
-      <div class=champs><label>Route<select data-n-route><optgroup label="Traversées">${ROUTES.map((r, i) => o(String(i), `${ILES[r[0]][0]} vers ${ILES[r[1]][0]}`)).join('')}</optgroup><optgroup label="Navigation libre">${LIBRES.map(k => o('l' + k, 'Autour de ' + ILES[k][0])).join('')}</optgroup></select></label>
+      <div class=champs><label>Route<select data-n-route><optgroup label="Traversées">${ROUTES.map((r, i) => o(String(i), `${ILES[r[0]][0]} vers ${ILES[r[1]][0]}`)).join('')}</optgroup><optgroup label="Grande traversée de nuit">${LIBRES.map(k => o('l' + k, 'Autour de ' + ILES[k][0])).join('')}</optgroup></select></label>
       <label>Nuit du<input type=date data-n-date value="${date}" min="1000-01-01" max="2500-12-31"></label><label>Noms<select data-n-langue>${['Hawaï', 'Tahiti', 'Français'].map((x, i) => `<option value=${i}${i === choix.langue ? ' selected' : ''}>${x}</option>`).join('')}</select></label><label>Conduite<select data-n-simple>${['Complète', 'Simple'].map((x, i) => `<option value=${i}${i === choix.simple ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
       <p class=ditN>${ditConduite()}</p>
       <div class=niveaux>${NIVEAUX.map((n, i) => `<button data-n-niveau=${i}${i === choix.niveau ? ' class=vu' : ''}><b>${n.nom}</b><span>${n.dit}</span></button>`).join('')}</div>
@@ -77,7 +77,7 @@ function creerTraversee(J) {
     if (choix.simple) return piloter(s, dt); if (choix.niveau) return false; if (s.shunt || s.vire) { T.tenu = null; return false; } if (main || T.tenu == null) { T.tenu = s.cap + s.giration * .8; return !main; }
     s.pale += borne(borne(.5 - .5 * s.bout * borne(ang(T.tenu - s.cap) * 4 - s.giration * 2, -1, 1), 0, 1) - s.pale, -dt * 1.4, dt * 1.4); return true;
   }
-  // Navigation libre sur la vraie carte : memes aides du ciel, selon le niveau choisi
+  // Grande traversée de nuit, sur la vraie carte : memes aides du ciel, selon le niveau choisi
   function aides() { const N = NIVEAUX[choix.niveau]; O.langue = choix.langue; Object.assign(O, { accent: N.accent, traces: N.traces, noms: N.noms, rythme: 30 }); nuit.ecrire(); $('bCompas').hidden = !N.compas; etat(); }
   const regarder = () => { C.oa = 0; C.oe = -.17; C.ciel = .2; };
   const etat = () => { O.compas = compas ? NIVEAUX[choix.niveau].compas : 0; $('bCompas').setAttribute('aria-pressed', compas); };

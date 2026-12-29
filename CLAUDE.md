@@ -7,6 +7,12 @@ Jeu de navigation polynésienne, un seul fichier HTML, sans connexion, PC et té
 - Ces sources ont été extraites de la 0.15. Les outils, données d'origine et documents cités dans les commentaires (`docs/poids.md`, `outils/8_lagons.py`...) sont restés sur le PC de l'utilisateur.
 - Fichiers « produit par », « ne pas modifier à la main » : ne pas les éditer sans le dire.
 
+- Langages choisis par domaine : `docs/langages.md`.
+- Principe de l'utilisateur : le jeu reproduit le réel. Une pirogue fragile en vrai reste fragile en jeu ; on corrige le moteur physique s'il est faux, pas la conception de la pirogue.
+- Modes : la Polynésie complète (109 îles, cartes à l'écran) sert seulement au mode « Grande traversée » ; la navigation libre garde le lagon d'origine. Analyse des échelles d'îles : `docs/echelles.md` (voie C conseillée, l'utilisateur n'a pas encore choisi).
+- Les effets météo d'une île dépendent de sa vraie taille et de sa vraie distance, quelle que soit l'échelle dessinée.
+- La physique tourne en Rust (`rust/README.md`) ; les `simulation*.js` restent en secours. Tout changement de calcul dans `sources/physique/*.js` ou `sources/meteo/vagues.js` doit être fait aussi dans `rust/src/` ; `node rust/comparer.js` le vérifie.
+
 ## Domaines
 
 Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessaire ailleurs se signale à la session principale.
@@ -23,4 +29,4 @@ Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessa
 
 ## Vérifier
 
-Playwright et Chromium sont installés dans le cloud. Accès d'essai dans la page : `window.essai` (`commencer(7)` = navigation libre, 8 pahi, 9 holopuni, 0 à 6 leçons ; `calcul(dt)` avance sans dessiner ; `arret = true` arrête la boucle). Regarder des captures en 1280 x 720, 844 x 390 et 390 x 844, et les erreurs de console.
+Playwright et Chromium sont installés dans le cloud. Accès d'essai dans la page : `window.essai` (`commencer(7, false)` = navigation libre au lagon, `commencer(7, true)` = Grande traversée, sans second argument on garde le mode ; 7 camakau, 8 pahi, 9 holopuni, 0 à 6 leçons ; `calcul(dt)` avance sans dessiner ; `arret = true` arrête la boucle). Regarder des captures en 1280 x 720, 844 x 390 et 390 x 844, et les erreurs de console.
