@@ -27,6 +27,15 @@ Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessa
 
 `docs/taches.md` : ce qui reste à faire par domaine.
 
+## Règle de la session principale
+
+Demandé par l'utilisateur : à chaque message de sa part, contrôler d'abord l'avancée de toutes les sous-sessions, puis répondre.
+
+- Pour chacune : état et dernier bilan de la session, commits de `origin/domaine/*` absents de `main`, conflits éventuels (`git merge-tree`).
+- Les sous-sessions ne peuvent pas écrire à la session principale : lire leurs bilans, sans attendre que l'utilisateur les recopie.
+- Dans la réponse : une ligne par sous-session qui a du nouveau ou attend une décision ; sinon une seule phrase « rien de nouveau ».
+- Contrôler n'est pas réunir : on réunit quand l'utilisateur le demande.
+
 ## Vérifier
 
 Playwright et Chromium sont installés dans le cloud. Accès d'essai dans la page : `window.essai` (`commencer(7, false)` = navigation libre au lagon, `commencer(7, true)` = Grande traversée, sans second argument on garde le mode ; 7 camakau, 8 pahi, 9 holopuni, 0 à 6 leçons ; `calcul(dt)` avance sans dessiner ; `arret = true` arrête la boucle). Regarder des captures en 1280 x 720, 844 x 390 et 390 x 844, et les erreurs de console.
