@@ -1,18 +1,18 @@
 
-// Carte à l'écran : petite carte permanente, carte en plein écran (jeu en pause), choix de l'île de départ.
+// Carte à l'écran : en plein écran (jeu en pause), choix de l'île de départ. S'ouvre par le bouton « Carte » ou la touche M ; pas de petite carte permanente (choix de l'utilisateur).
 // Lit mondeReel (îles, récifs) et PASSES_CARTE (passes_carte.js). Coordonnées : mètres de la carte, x = est, z = sud.
 function creerCarteEcran(reel, o) {                                    // o : etat() pirogue, enJeu(), pause(oui), partir(), lire(clé, défaut), garder(clé, valeur)
   const FOND = [214, 234, 240], CLAIR = [120, 200, 214], RECIF = [214, 104, 78], TERRE = [240, 222, 168], HAUT = [205, 184, 122], ENCRE = '#04262e', HALO = 'rgba(255,255,255,.85)', VERT = '#00795a', rgb = c => `rgb(${c})`, G = reel.G, MAX = 6;
   document.head.insertAdjacentHTML('beforeend', `<style>
-#mini{position:fixed;display:none;right:calc(14px + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));background:var(--fond);padding:6px;border-radius:18px;justify-items:center;gap:5px;font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--menthe)}.jeu #mini:not([hidden]){display:grid}#mini canvas{display:block;border-radius:13px;width:250px;height:clamp(110px,calc(100vh - 505px),215px)}#mini span{padding-bottom:2px}#outils{z-index:2}#voile{z-index:3}
+#outils{z-index:2}#voile{z-index:3}
 #grande{position:fixed;inset:0;z-index:4;background:${rgb(FOND)};font-size:15px}#grande>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#grande .g,#grande .d{position:absolute;display:flex;flex-wrap:wrap;gap:8px;top:calc(14px + env(safe-area-inset-top))}#grande .g{left:calc(14px + env(safe-area-inset-left));right:330px;pointer-events:none}#grande .g>*{pointer-events:auto}#grande .d{right:calc(14px + env(safe-area-inset-right))}
 #grande .t{background:var(--fond);border-radius:16px;padding:10px 16px}#grande .t b{display:block;font-size:20px;line-height:1.2;color:var(--menthe)}#grande [aria-pressed=true]{background:var(--menthe);color:var(--encre)}#grande .d button{min-width:44px}
 #grande .l,#grande .f{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--fond);border-radius:14px;padding:10px 14px;display:grid;gap:5px;font-size:14px}#grande .l{pointer-events:none}#grande .l i{display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}#grande .f{background:rgba(4,38,46,.93);border-radius:18px;padding:16px;gap:8px;width:270px;font-size:15px}#grande .f b{font-size:22px;line-height:1.15}#grande .f button:not(.fort){background:rgba(255,255,255,.14)}
-@media(max-width:760px),(max-height:560px){#mini{right:calc(66px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));padding:5px;border-radius:14px;gap:3px;font-size:13px}#mini canvas{width:138px;height:122px;border-radius:10px}#grande .g{right:290px;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));gap:5px}#grande .d{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:5px}#grande button{font-size:14px;padding:8px 11px}#grande .t{padding:6px 12px;font-size:13px}#grande .t b{font-size:16px}#grande .l{font-size:12px;padding:7px 10px;gap:3px}#grande .f{width:220px;padding:12px;gap:6px;font-size:13px}#grande .f b{font-size:18px}#grande .l,#grande .f{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}}
-@media(max-width:560px){#mini{right:calc(10px + env(safe-area-inset-right));top:calc(170px + env(safe-area-inset-top))}#mini canvas{width:120px;height:110px}#grande .g{top:calc(64px + env(safe-area-inset-top));right:10px}}
+@media(max-width:760px),(max-height:560px){#grande .g{right:290px;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));gap:5px}#grande .d{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:5px}#grande button{font-size:14px;padding:8px 11px}#grande .t{padding:6px 12px;font-size:13px}#grande .t b{font-size:16px}#grande .l{font-size:12px;padding:7px 10px;gap:3px}#grande .f{width:220px;padding:12px;gap:6px;font-size:13px}#grande .f b{font-size:18px}#grande .l,#grande .f{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}}
+@media(max-width:560px){#grande .g{top:calc(64px + env(safe-area-inset-top));right:10px}}
 </style>`);
-  const el = (t, id) => { const e = document.createElement(t); if (id) e.id = id; return e; }, mini = el('button', 'mini'), cm = el('canvas'), tm = el('span'), gr = el('section', 'grande'), cg = el('canvas'), ui = el('div');
-  mini.hidden = gr.hidden = true; mini.setAttribute('aria-label', 'Ouvrir la grande carte'); mini.title = 'Grande carte (touche M)'; mini.append(cm, tm); document.getElementById('haut').after(mini); gr.setAttribute('role', 'dialog'); gr.setAttribute('aria-label', 'Carte'); gr.append(cg, ui); document.body.append(gr);
+  const el = (t, id) => { const e = document.createElement(t); if (id) e.id = id; return e; }, bouton = document.getElementById('bCarte'), gr = el('section', 'grande'), cg = el('canvas'), ui = el('div');
+  bouton.hidden = gr.hidden = true; bouton.title = 'Touche M'; gr.setAttribute('role', 'dialog'); gr.setAttribute('aria-label', 'Carte'); gr.append(cg, ui); document.body.append(gr);
   const km = d => { const k = POSITION.kmReels(G.x, G.z, d); return k < 10 ? k.toFixed(1).replace('.', ',') : String(Math.round(k)); }, passes = I => PASSES_CARTE[I.n] || [], toutes = Object.values(PASSES_CARTE).flat(), dist = (x, z) => Math.hypot(x - G.x, z - G.z);
 
   // ---------- image d'une île : un pixel pour 3 m, peinte par bandes pour ne pas figer le jeu ----------
@@ -62,14 +62,6 @@ function creerCarteEcran(reel, o) {                                    // o : et
     const u = POSITION.kmReels(cx, cz, 1), ec = [.2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500].map(k => [k, k * e / u]).filter(q => q[1] < (plein ? 150 : W * .42)).pop();
     if (ec) { const l = ec[1], y = H - (plein ? 24 : 9), a = plein ? W - 30 - l : 12; x.strokeStyle = HALO; x.lineWidth = 5; for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(a, y - 6); x.lineTo(a, y); x.lineTo(a + l, y); x.lineTo(a + l, y - 6); x.stroke(); x.strokeStyle = ENCRE; x.lineWidth = 2; } txt(String(ec[0]).replace('.', ',') + ' km', a + l / 2, y - 7, `600 ${plein ? 14 : 12}px`); }
     return attente;
-  }
-
-  // ---------- petite carte ----------
-  let em = .2, tMini = 0;
-  function petite(dt) {
-    const p = reel.proches[0], pres = Math.min(reel.ecueil, p ? p.cote : 999), but = .2 + .35 * borne((220 - pres) / 140, 0, 1); em += (but - em) * Math.min(1, dt * 1.2); if ((tMini -= dt) > 0) return; tMini = .15;
-    dessiner(cm, G.x, G.z, em * (cm.clientWidth < 200 ? .72 : 1), false);
-    let m = 1e9, q = null; for (const w of toutes) { const d = dist(w[0], w[1]); if (d < m) { m = d; q = w; } } const cap = (Math.round(Math.atan2(q[0] - G.x, -(q[1] - G.z)) * 180 / Math.PI) + 360) % 360, l = `Passe : ${km(m)} km au ${String(cap).padStart(3, '0')}°`; if (tm.textContent !== l) tm.textContent = l;
   }
 
   // ---------- grande carte ----------
@@ -122,12 +114,12 @@ function creerCarteEcran(reel, o) {                                    // o : et
   });
   cg.addEventListener('wheel', e => { e.preventDefault(); zoomer(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); addEventListener('resize', () => { sale = true; });
   addEventListener('keydown', e => { if (!ouverte) { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) ouvrir(); return; } e.stopImmediatePropagation(); if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); fermer(); } else if (e.key === '+') zoomer(1.6); else if (e.key === '-') zoomer(1 / 1.6); }, true);
-  mini.addEventListener('click', ouvrir);
+  bouton.addEventListener('click', ouvrir);
 
   return {
     ouvrir, fermer, partir, pointDepart, charger, V, get ouverte() { return ouverte; }, depart: () => o.lire('depart', null),
     maj(dt) {
-      const vu = reel.actif && o.visible(); if (mini.hidden === vu) mini.hidden = !vu; if (vu && !ouverte) petite(dt); if (!ouverte) return;
+      const vu = reel.actif && o.visible(); if (bouton.hidden === vu) bouton.hidden = !vu; if (!ouverte) return;
       const W = innerWidth, H = innerHeight; let n = reel.iles.filter(I => I.etat === 1).length;              // détail des îles en vue : trois au plus à la fois
       for (const I of reel.iles) { const u = (I.x - V.cx) * V.e, v = (I.z - V.cz) * V.e, R = I.r * V.e, vue = R > 60 && Math.abs(u) < W / 2 + R && Math.abs(v) < H / 2 + R; if (!vue && !occupe) I.garde = false; else if (vue && (I.etat === 2 || I.etat === 0 && n < 2)) { I.garde = true; if (I.etat === 0) { reel.charger(I); n++; } } }
       const etats = reel.iles.map(I => I.etat).join(""); if (sale || etats !== maj0) { maj0 = etats; sale = !!dessiner(cg, V.cx, V.cz, V.e, true, sel && mode === 'iles' ? sel : null); }
