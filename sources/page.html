@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Camakau, jeu de voile</title>
-<meta name="claude:search" content="Jeu de voile en 3D dans un lagon calme : on apprend à mener un camakau, pirogue à balancier de Fidji (proa). Sept leçons courtes, puis navigation libre : écoute, rame de gouverne, allures, équilibre du flotteur, changement de bout (shunt), remontée au vent. Navigation libre aussi avec un pahi, pirogue double de Tahiti à deux voiles, et un holopuni, pirogue à voile à deux balanciers. Se joue au doigt ou au clavier.">
+<meta name="claude:search" content="Jeu de voile en 3D dans un lagon calme : on apprend à mener un camakau, pirogue à balancier de Fidji (proa). Sept leçons courtes, puis navigation libre : écoute, rame de gouverne, allures, équilibre du flotteur, changement de bout (shunt), remontée au vent. Navigation libre aussi avec un pahi, pirogue double de Tahiti à deux voiles, et un holopuni, pirogue à voile à deux balanciers. Mode Grande traversée : les 109 îles de Polynésie française, avec leur carte. Se joue au doigt ou au clavier.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
 <style>
@@ -66,7 +66,7 @@ h1{font-size:50px;line-height:1;font-weight:700}#carte h2{font-size:32px;line-he
 @media(max-width:560px){#cadranN{top:auto;bottom:calc(300px + env(safe-area-inset-bottom));right:10px}}
 @media(max-height:560px) and (min-width:561px){.niveaux{grid-template-columns:repeat(3,1fr)}.niveaux button{align-content:start;padding:8px 10px}.niveaux span{font-size:13px}}
 @media(min-width:900px){#carte.nuitee{width:min(860px,100%)}.nuitee .niveaux{grid-template-columns:repeat(3,1fr)}.nuitee .niveaux button{align-content:start}}
-/* compas de nuit à côté de la petite carte, en navigation libre */
+/* compas de nuit à côté de la petite carte, en Grande traversée */
 .jeu #mini:not([hidden])~#cadranN{right:calc(288px + env(safe-area-inset-right))}
 @media(max-width:760px),(max-height:560px){.jeu #mini:not([hidden])~#cadranN{right:calc(222px + env(safe-area-inset-right));width:min(140px,40vh);height:min(140px,40vh)}}
 @media(max-width:560px){.jeu #mini:not([hidden])~#cadranN{right:10px}}
@@ -107,6 +107,7 @@ h1{font-size:50px;line-height:1;font-weight:700}#carte h2{font-size:32px;line-he
 <script>@@commun/monde.js@@</script>
 <script>@@carte/fare.js@@</script>
 <script>@@carte/monde_reel.js@@</script>
+<script>@@carte/lagon.js@@</script>
 <script>@@meteo/iles_meteo.js@@</script>
 <script>@@carte/carte_ecran.js@@</script>
 <script>@@meteo/ciel.js@@</script>
