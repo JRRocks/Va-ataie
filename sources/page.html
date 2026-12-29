@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Camakau, jeu de voile</title>
+<meta name="claude:search" content="Jeu de voile en 3D dans un lagon calme : on apprend à mener un camakau, pirogue à balancier de Fidji (proa). Sept leçons courtes, puis navigation libre : écoute, rame de gouverne, allures, équilibre du flotteur, changement de bout (shunt), remontée au vent. Navigation libre aussi avec un pahi, pirogue double de Tahiti à deux voiles, et un holopuni, pirogue à voile à deux balanciers. Se joue au doigt ou au clavier.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--encre:#04262e;--menthe:#68f0c8;--corail:#ff5246;--soleil:#ffe14d;--fond:rgba(4,38,46,.78)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#0a4a58;color:#fff;font:16px/1.4 Outfit,system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#vue{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+button{font:600 16px/1.15 Outfit,system-ui,sans-serif;color:#fff;background:var(--fond);border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#0b4552}button:focus-visible,input:focus-visible{outline:3px solid var(--soleil);outline-offset:2px}
+.fort{background:var(--soleil);color:#20260a}.fort:hover{background:#fff0a0}
+h1,h2,p{margin:0}
+#haut,#outils,#bas{position:fixed;display:none;pointer-events:none}.jeu #haut,.jeu #outils{display:flex}.jeu #bas{display:grid}#haut button,#outils button,#bas button,#bas input,#bas label,.piste{pointer-events:auto}
+#haut{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));width:min(400px,calc(100vw - 28px));flex-direction:column;gap:8px;align-items:flex-start}
+#mission{background:var(--fond);border-radius:16px;padding:12px 16px 14px;width:100%}.l{display:flex;gap:12px;align-items:baseline}#titre{font-size:17px;font-weight:600;color:var(--menthe);flex:1}#dist,#chrono{font-weight:600;font-variant-numeric:tabular-nums}#dist{color:var(--soleil)}
+#but{font-size:18px;line-height:1.3;margin-top:2px}.barre{height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}#jauge{display:block;height:100%;width:0;background:var(--menthe);border-radius:3px}
+#vents{display:flex;gap:6px;margin-top:10px}#vents button{flex:1;padding:8px 4px;font-size:15px;background:rgba(255,255,255,.12)}#vents [aria-pressed=true]{background:var(--menthe);color:var(--encre)}
+#conseil{background:#fff;color:var(--encre);font-weight:600;border-radius:14px;padding:9px 14px}#conseil[data-n="1"]{background:var(--soleil)}#conseil[data-n="2"]{background:var(--corail);color:#fff}
+#outils{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));gap:6px}#outils button{padding:10px 14px;font-size:15px}#outils [aria-pressed=false]{color:rgba(255,255,255,.6);text-decoration:line-through}
+#bas{left:0;right:0;bottom:0;padding:0 calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));grid-template-columns:auto 1fr auto;align-items:end;gap:14px}
+#g,#d{display:flex;flex-direction:column;gap:10px;width:230px}#d{justify-self:end;align-items:stretch;width:176px}
+#eq{background:var(--fond);border-radius:16px;padding:10px 14px}#eq label{font-weight:600;font-size:15px}#equipage{width:100%;height:30px;margin:0;accent-color:var(--soleil);touch-action:none}.deux{display:flex;justify-content:space-between;font-size:13px;margin-top:-4px}#eq .coche{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px;min-height:36px;cursor:pointer}.coche input{width:20px;height:20px;accent-color:var(--menthe);margin:0;flex:none}
+#pag{display:grid;justify-items:center;gap:4px;background:var(--fond);border-radius:16px;padding:8px 14px;font-size:14px;font-weight:600;width:130px}#pistePag{pointer-events:auto;touch-action:none;cursor:grab;position:relative;width:100%;height:120px;border-radius:12px;background:rgba(255,255,255,.12)}#poigneePag{position:absolute;left:-5px;right:-5px;top:0;height:24px;background:#fff;border-radius:9px}.mil{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--menthe)}
+#m{text-align:center;display:grid;justify-items:center;justify-self:start;gap:4px}#cadran{width:200px;height:200px}#m p{background:var(--fond);border-radius:14px;padding:4px 16px;font-size:15px}#vit{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}#m p>span{margin-left:12px;white-space:nowrap}
+#shunt{min-height:58px;border-radius:16px}#shunt.pret{background:var(--menthe);color:var(--encre)}#shunt:disabled{opacity:.5}
+#ec{background:var(--fond);border-radius:16px;padding:8px 14px;display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:600}#pistes{display:flex;gap:8px;width:100%}.piste em{display:none;position:absolute;left:-4px;right:-4px;top:-17px;text-align:center;font:600 13px/1 Outfit,system-ui,sans-serif;opacity:.85;pointer-events:none}.pahi .piste em{display:block}.pahi #pistes{padding-top:18px}#piste2{display:none}.pahi #piste2{display:block}.piste{flex:1;position:relative;height:172px;border-radius:12px;background:rgba(255,255,255,.12);touch-action:none;cursor:ns-resize}.vert{position:absolute;left:0;right:0;background:rgba(104,240,200,.55);border-radius:8px}.poignee{position:absolute;left:-5px;right:-5px;top:0;height:24px;background:#fff;border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.bateaux{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bateaux button{display:grid;gap:3px;align-content:start;text-align:left;background:rgba(255,255,255,.1)}.bateaux span{font-weight:400;font-size:14px;line-height:1.25;opacity:.85}.bateaux [aria-pressed=true]{outline:2px solid var(--menthe);outline-offset:-2px}
+small{font-size:13px}.cl{text-shadow:0 1px 4px #022;text-align:center}
+#voile{position:fixed;inset:0;display:grid;place-items:center start;padding:20px clamp(16px,6vw,90px);overflow:auto;background:linear-gradient(90deg,rgba(4,38,46,.72),rgba(4,38,46,0) 75%)}
+#carte{width:min(440px,100%);background:rgba(4,38,46,.93);border-radius:22px;padding:26px 26px 24px;display:grid;gap:14px;max-height:100%;overflow:auto;touch-action:pan-y}
+h1{font-size:50px;line-height:1;font-weight:700}#carte h2{font-size:32px;line-height:1.08}#carte p{font-size:17px;line-height:1.5}#carte b{color:var(--soleil);font-weight:600}.rang{display:flex;flex-wrap:wrap;gap:8px}.rang button{background:rgba(255,255,255,.14)}.rang .fort{background:var(--soleil)}
+#carte ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}#carte li button{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;column-gap:10px;background:rgba(255,255,255,.08);padding:8px 14px}#carte li button:hover{background:rgba(255,255,255,.18)}#carte li b{color:inherit}#carte li span{grid-row:2;font-weight:400;font-size:14px;opacity:.85}#carte li i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:14px;color:var(--menthe)}#carte li .fort{background:var(--soleil)}#carte li .fort i{color:inherit}#carte small{opacity:.7}
+@media(pointer:coarse){.cl{display:none}}
+.ct,#bPlus{display:none}
+@media(max-width:760px),(max-height:560px){
+ .lg{display:none}.ct{display:inline}
+ #haut{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:min(360px,calc(100vw - 72px));gap:6px}#mission{padding:6px 12px 8px;border-radius:12px}#titre{font-size:14px}#dist,#chrono{font-size:14px}#but{font-size:14px;line-height:1.25;margin:0}.barre{height:4px;margin-top:6px}#vents{margin-top:6px;gap:5px}#vents button{min-height:36px;font-size:13px;padding:4px 2px;border-radius:9px}#conseil{font-size:14px;line-height:1.25;padding:5px 11px;border-radius:11px}
+ #outils{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));left:auto;flex-direction:column;align-items:flex-end}#outils button{display:none;flex:none;padding:8px 14px;font-size:15px}#outils #bPlus{display:grid;place-items:center;width:44px;padding:0}#outils.ouvert button{display:block;background:#0b3a45}#outils.ouvert #bPlus{display:grid}#bPlus svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+ #g,#d{display:contents}#bas{grid-template:"pag m ec" auto "pag eq ec" auto "pag shunt ec" auto/62px minmax(0,1fr) 62px;gap:6px 8px;padding:0 calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));align-items:end}
+ #pag,#ec{width:auto;padding:6px 7px;gap:3px;border-radius:12px;font-size:12px;line-height:1.2;align-self:stretch;grid-template-rows:auto 1fr auto}#pag{grid-area:pag;grid-template-rows:auto auto 1fr auto}#ec{grid-area:ec}#pistes{gap:5px}.piste,#pistePag{height:auto;min-height:104px;border-radius:9px}.piste em{font-size:12px}.pahi #bas{grid-template-columns:62px minmax(0,1fr) 112px}
+ #m{grid-area:m;justify-self:center;display:flex;align-items:center;gap:6px}#cadran{width:88px;height:88px}#m p{font-size:13px;line-height:1.25;text-align:left;padding:4px 10px;border-radius:11px}#m p>span{display:block;margin:0}#vit{font-size:21px}
+ #eq{grid-area:eq;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:7px;padding:3px 10px;border-radius:12px;font-size:12px}#eq label{font-size:13px;grid-column:1/3}#eq .coche{grid-column:3;grid-row:1;min-height:28px;gap:6px;font-size:13px}.coche input{width:18px;height:18px}.deux{display:contents;font-size:12px}.deux span{grid-row:2}.deux span:last-child{grid-column:3}#equipage{grid-row:2;grid-column:2;height:30px}
+ #shunt{grid-area:shunt;min-height:44px;padding:6px;font-size:15px;border-radius:12px}.cl{display:none}
+}
+@media(max-height:560px) and (min-width:561px){#bas{grid-template:"pag eq . . ec" auto "pag m . shunt ec" auto/62px 210px 1fr 140px 62px}body.pahi #bas{grid-template-columns:62px 210px 1fr 140px 112px}#haut{width:min(330px,40vw)}#m{justify-self:start}#pag,#ec{height:170px}}
+@media(max-width:760px){
+ #voile{place-items:end center;padding:14px;background:none}#carte{padding:20px 18px;max-height:calc(100dvh - 28px)}h1{font-size:40px}#carte h2{font-size:28px}#carte p{font-size:16px}#carte li button{padding:6px 12px}
+}
+@media(max-height:560px) and (min-width:561px){#carte ol{grid-template-columns:1fr 1fr}#carte.large{width:min(640px,100%)}h1{font-size:32px}}
+
+@media(max-width:560px){.bateaux{grid-template-columns:1fr;gap:6px}}
+.sources{text-align:left;font-size:.8rem;margin-top:.6em}.sources p{margin:.4em 0;font-size:inherit}
+
+#but[data-n="1"]{color:var(--soleil)}#but[data-n="2"]{color:#ff9a8f;font-weight:600}#carte h3{margin:4px 0 -6px;font-size:18px;font-weight:600;color:var(--menthe)}#carte .rang [aria-pressed=true]{background:var(--menthe);color:var(--encre)}.pil button{font-size:15px;padding:8px 12px}
+
+/* navigation de nuit */
+.champs{display:flex;flex-wrap:wrap;gap:10px}.champs label{display:grid;gap:3px;font-size:14px;flex:1 1 auto}.champs select,.champs input{font:500 16px Outfit,system-ui,sans-serif;color:#fff;background:#0b3a45;border:1px solid rgba(255,255,255,.3);border-radius:10px;min-height:44px;padding:4px 10px;width:100%}
+.niveaux{display:grid;gap:8px}.niveaux button{display:grid;gap:3px;text-align:left;background:rgba(255,255,255,.1)}.niveaux span{font-weight:400;font-size:15px;line-height:1.35}.niveaux .vu{outline:2px solid var(--menthe);outline-offset:-2px}
+#carte .guides{gap:8px}.guides li{display:grid}.guides li span{font-size:15px!important}
+#cadranN{position:fixed;pointer-events:none;width:min(250px,36vh);height:min(250px,36vh);top:calc(70px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}body:not(.jeu) #cadranN{display:none}
+@media(max-width:760px),(max-height:560px){#cadranN{top:calc(8px + env(safe-area-inset-top));right:calc(62px + env(safe-area-inset-right));width:min(170px,42vh);height:min(170px,42vh)}}
+@media(max-width:560px){#cadranN{top:auto;bottom:calc(300px + env(safe-area-inset-bottom));right:10px}}
+@media(max-height:560px) and (min-width:561px){.niveaux{grid-template-columns:repeat(3,1fr)}.niveaux button{align-content:start;padding:8px 10px}.niveaux span{font-size:13px}}
+@media(min-width:900px){#carte.nuitee{width:min(860px,100%)}.nuitee .niveaux{grid-template-columns:repeat(3,1fr)}.nuitee .niveaux button{align-content:start}}
+/* compas de nuit à côté de la petite carte, en navigation libre */
+.jeu #mini:not([hidden])~#cadranN{right:calc(288px + env(safe-area-inset-right))}
+@media(max-width:760px),(max-height:560px){.jeu #mini:not([hidden])~#cadranN{right:calc(222px + env(safe-area-inset-right));width:min(140px,40vh);height:min(140px,40vh)}}
+@media(max-width:560px){.jeu #mini:not([hidden])~#cadranN{right:10px}}
+</style></head><body>
+<canvas id="vue" tabindex="0" aria-label="Vue du lagon et de la pirogue"></canvas>
+<section id="haut"><div id="mission"><div class="l"><h2 id="titre"></h2><span id="chrono"></span><span id="dist"></span></div><p id="but"></p><div class="barre"><i id="jauge"></i></div>
+<div id="vents" hidden role="group" aria-label="Force du vent"><button data-v="4">Petit</button><button data-v="6">Moyen</button><button data-v="8">Frais</button><button data-v="10">Fort</button></div></div>
+<p id="conseil" role="status" data-n="0"></p></section>
+<nav id="outils"><button id="bPlus" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="bMenu">Menu</button><button id="bMeteo">Météo</button><button id="bVue">Recadrer</button><button id="bCompas" hidden aria-pressed="true">Compas</button><button id="bAide" aria-pressed="true">Aides</button><button id="bSon" aria-pressed="true">Son</button></nav>
+<section id="bas">
+ <div id="g"><div id="eq"><label for="equipage">Équipage</label><input id="equipage" type="range" min="0" max="1" step="0.01"><div class="deux"><span id="eqA">coque</span><span id="eqB">flotteur</span></div><label class="coche"><input id="auto" type="checkbox"><span class="lg">Équipage automatique</span><span class="ct">auto</span></label></div>
+ <div id="pag"><strong>Rame</strong><span>relever</span><div id="pistePag"><i class="mil"></i><i id="poigneePag"></i></div><span>enfoncer</span></div>
+ <small class="cl">Z S rame · A E équipage</small></div>
+ <div id="m"><canvas id="cadran" aria-hidden="true"></canvas><p><b id="vit">0,0</b> nœuds<span>vent <span id="ventN"></span></span></p></div>
+ <div id="d"><button id="shunt">Changer de bout</button><div id="ec"><span>choquer</span><div id="pistes"><div id="piste" class="piste" role="presentation"><i id="vert" class="vert"></i><i id="poignee" class="poignee"></i><em>avant</em></div><div id="piste2" class="piste" role="presentation"><i id="vert2" class="vert"></i><i id="poignee2" class="poignee"></i><em>arrière</em></div></div><span>border</span></div><small class="cl" id="aideD">↑ ↓ écoute · Espace changer</small></div>
+</section>
+<canvas id="cadranN" hidden aria-hidden="true"></canvas>
+<div id="voile"><div id="carte" role="dialog" aria-label="Leçon"></div></div>
+<noscript>Ce jeu a besoin de JavaScript.</noscript>
+<script>@@commun/three.min.js@@</script>
+<script>@@commun/modele.js@@</script>
+<script>@@commun/modele_pahi.js@@</script>
+<script>@@commun/modele_holopuni.js@@</script>
+<script>@@physique/inertie.js@@</script>
+<script>@@physique/simulation.js@@</script>
+<script>@@physique/simulation_pahi.js@@</script>
+<script>@@physique/simulation_holopuni.js@@</script>
+<script>@@carte/position.js@@</script>
+<script>@@carte/carte_donnees.js@@</script>
+<script>@@carte/lagons_donnees.js@@</script>
+<script>@@carte/passes_courants.js@@</script>
+<script>@@carte/passes_carte.js@@</script>
+<script>@@meteo/vagues.js@@</script>
+<script>@@meteo/meteo.js@@</script>
+<script>@@meteo/phenomenes.js@@</script>
+<script>@@commun/monde.js@@</script>
+<script>@@carte/fare.js@@</script>
+<script>@@carte/monde_reel.js@@</script>
+<script>@@meteo/iles_meteo.js@@</script>
+<script>@@carte/carte_ecran.js@@</script>
+<script>@@meteo/ciel.js@@</script>
+<script>@@etoiles/etoiles_donnees.js@@</script>
+<script>@@etoiles/astres.js@@</script>
+<script>@@etoiles/nuit.js@@</script>
+<script>@@etoiles/traversee.js@@</script>
+<script>@@commun/pirogue.js@@</script>
+<script>@@commun/pahi.js@@</script>
+<script>@@commun/holopuni.js@@</script>
+<script>@@commun/jeu.js@@</script>
+</body></html>

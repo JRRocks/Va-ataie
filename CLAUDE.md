@@ -1,0 +1,26 @@
+# Camakau
+
+Jeu de navigation polynésienne, un seul fichier HTML, sans connexion, PC et téléphone. Répondre en français simple.
+
+- Base : version 0.15 (`versions/`, ne jamais modifier une version livrée).
+- Sources : `sources/<domaine>/`. Assembler : `python3 outils/assembler.py` (écrit `Camakau_jeu.html`, non suivi par git).
+- Ces sources ont été extraites de la 0.15. Les outils, données d'origine et documents cités dans les commentaires (`docs/poids.md`, `outils/8_lagons.py`...) sont restés sur le PC de l'utilisateur.
+- Fichiers « produit par », « ne pas modifier à la main » : ne pas les éditer sans le dire.
+
+## Domaines
+
+Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessaire ailleurs se signale à la session principale.
+
+| Domaine | Dossier | Branche |
+|---|---|---|
+| Carte | `sources/carte/` | `domaine/carte` |
+| Météo | `sources/meteo/` | `domaine/meteo` |
+| Étoiles | `sources/etoiles/` | `domaine/etoiles` |
+| Physique | `sources/physique/` | `domaine/physique` |
+| Session principale : jeu, leçons, page, modèles, réunion, numéro de version | `sources/commun/`, `sources/page.html` | `main` |
+
+`docs/taches.md` : ce qui reste à faire par domaine.
+
+## Vérifier
+
+Playwright et Chromium sont installés dans le cloud. Accès d'essai dans la page : `window.essai` (`commencer(7)` = navigation libre, 8 pahi, 9 holopuni, 0 à 6 leçons ; `calcul(dt)` avance sans dessiner ; `arret = true` arrête la boucle). Regarder des captures en 1280 x 720, 844 x 390 et 390 x 844, et les erreurs de console.

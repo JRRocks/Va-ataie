@@ -1,0 +1,27 @@
+
+// Maisons polynésiennes en bois, trois modèles. Inspirées de formes courantes, pas des relevés. Géométries légères à couleurs par sommet.
+function creerFare(modele) {
+  const P = [], C = [], c = new THREE.Color(), r = alea(17 + modele.charCodeAt(0)), BOIS = [0x86694c, 0x7a5d42, 0x927556, 0x705439], PAILLE = [0xa08a5c, 0x9a8456, 0xa79163, 0x948052], SOMBRE = 0x2b1a10, POTEAU = 0x5a3a22;
+  const teinte = (h, k = 1) => { c.set(Array.isArray(h) ? h[r() * h.length | 0] : h).multiplyScalar(k); return [c.r, c.g, c.b]; };
+  const tri = (a, b, d, t) => { P.push(...a, ...b, ...d); C.push(...t, ...t, ...t); }, quad = (a, b, d, e, t) => { tri(a, b, d, t); tri(a, d, e, t); };   // sens inverse des aiguilles vu de dehors
+  const boite = (x0, y0, z0, x1, y1, z1, h, k) => { const t = teinte(h, k), a = [x0, y0, z1], b = [x1, y0, z1], d = [x1, y1, z1], e = [x0, y1, z1], f = [x0, y0, z0], g = [x1, y0, z0], i = [x1, y1, z0], j = [x0, y1, z0]; quad(a, b, d, e, t); quad(g, f, j, i, t); quad(b, g, i, d, t); quad(f, a, e, j, t); quad(e, d, i, j, t); };
+  // mur en planches le long d'une ligne brisée fermée ; trous : segments laissés sombres (portes, fenêtres)
+  const mur = (pts, y0, y1, n, trou) => pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; for (let k = 0; k < n[i % n.length]; k++) { const m = n[i % n.length], a = k / m, b = (k + 1) / m, x0 = p[0] + (q[0] - p[0]) * a, z0 = p[1] + (q[1] - p[1]) * a, x1 = p[0] + (q[0] - p[0]) * b, z1 = p[1] + (q[1] - p[1]) * b, o = trou(i, k); const s = (l, u, t) => quad([x0, l, z0], [x1, l, z1], [x1, u, z1], [x0, u, z0], t); if (!o) s(y0, y1, teinte(BOIS)); else { const [l, u] = o; if (l > y0) s(y0, l, teinte(BOIS)); s(l, u, teinte(SOMBRE)); s(u, y1, teinte(BOIS)); } } });
+  // toit de feuilles : bandes horizontales entre une rive et un faîte, chaque rang dépasse un peu
+  const toit = (rive, faite, y0, y1, rangs) => { const n = rive.length; for (let k = 0; k < rangs; k++) { const a = k / rangs, b = (k + 1) / rangs, e = 1.05, pt = (i, s, y, g) => { const p = rive[i % n], q = faite[i % n]; return [q[0] + (p[0] - q[0]) * (1 - s) * g, y, q[1] + (p[1] - q[1]) * (1 - s) * g]; }; for (let i = 0; i < n; i++) quad(pt(i, a, y0 + (y1 - y0) * a - .1, e), pt(i + 1, a, y0 + (y1 - y0) * a - .1, e), pt(i + 1, b, y0 + (y1 - y0) * b, 1), pt(i, b, y0 + (y1 - y0) * b, 1), teinte(PAILLE, .82 + .3 * a)); } };
+  const rect = (a, b) => [[-a, b], [a, b], [a, -b], [-a, -b]], decoupe = (l, n) => l.flatMap((p, i) => { const q = l[(i + 1) % l.length]; return Array.from({ length: n }, (_, k) => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
+  if (modele === 'A') {                                              // fare rectangulaire, planches, toit de feuilles à quatre pans
+    boite(-3.1, -.6, -2.1, 3.1, .25, 2.1, 0x6b5a48); mur(rect(2.8, 1.8), .25, 2.3, [9, 6], (i, k) => i === 0 ? (k === 4 ? [.25, 2.1] : k === 1 || k === 7 ? [1.1, 1.9] : null) : k === 2 || k === 3 ? [1.1, 1.9] : null);
+    toit(decoupe(rect(3.7, 2.7), 7), decoupe(rect(1.7, .06), 7), 2.15, 4.9, 5); boite(-1.8, 4.8, -.16, 1.8, 5.02, .16, POTEAU);
+  } else if (modele === 'B') {                                       // fare ovale, clayonnage de bois, haut toit arrondi
+    const ov = (a, b, n = 30) => { const d = a - b, L = 4 * d + 2 * Math.PI * b; return Array.from({ length: n }, (_, i) => { let u = (i + .5) / n * L - d; if (u < d) return [u, b]; u -= d; if (u < Math.PI * b) return [d + Math.sin(u / b) * b, Math.cos(u / b) * b]; u -= Math.PI * b; if (u < 2 * d) return [d - u, -b]; u -= 2 * d; if (u < Math.PI * b) return [-d - Math.sin(u / b) * b, -Math.cos(u / b) * b]; return [-d + u - Math.PI * b, b]; }); };
+    mur(ov(3.3, 1.9), -.5, 2, [2], (i, k) => i === 2 ? [.1, 1.75] : i === 0 || i === 4 || i === 17 || i === 20 ? [1, 1.6] : null); toit(ov(4.1, 2.75), ov(1.5, .12), 1.75, 5.3, 6); boite(-1.5, 5.2, -.18, 1.5, 5.45, .18, POTEAU);
+  } else {                                                           // fare sur pilotis avec terrasse, planches et toit de feuilles à deux pentes
+    for (const x of [-2.8, 0, 2.8]) for (const z of [-1.9, .9, 3]) boite(x - .13, -1.2, z - .13, x + .13, z > 2 ? 2.75 : 1, z + .13, POTEAU); boite(-3.2, .95, -2.2, 3.2, 1.12, 3.2, BOIS[2]);
+    mur([[-2.9, 1.1], [2.9, 1.1], [2.9, -2], [-2.9, -2]], 1.12, 3.1, [9, 5], (i, k) => i === 0 ? (k === 4 ? [1.12, 2.8] : k === 1 || k === 2 || k === 6 || k === 7 ? [1.9, 2.7] : null) : k === 2 ? [1.9, 2.7] : null);
+    for (const x of [-2.9, 2.9]) { const s = Math.sign(x), t = teinte(BOIS[1]); s > 0 ? tri([x, 3.1, 1.1], [x, 3.1, -2], [x, 4.75, -.3], t) : tri([x, 3.1, -2], [x, 3.1, 1.1], [x, 4.75, -.3], t); }
+    const pan = (z0, y0, z1, y1, f) => { for (let k = 0; k < 5; k++) for (let i = 0; i < 9; i++) { const a = k / 5, b = (k + 1) / 5, X = j => (-3.6 + 7.2 * j / 9) * f, z = s => z0 + (z1 - z0) * s, y = s => y0 + (y1 - y0) * s, t = teinte(PAILLE, .85 + .25 * a), q = [[X(i), y(a) - .1, z(a)], [X(i + 1), y(a) - .1, z(a)], [X(i + 1), y(b), z(b)], [X(i), y(b), z(b)]]; quad(...q, t); } };
+    pan(3.6, 2.7, -.3, 5, 1); pan(-2.7, 2.9, -.3, 5, -1); boite(-3.65, 4.9, -.45, 3.65, 5.12, -.15, POTEAU); boite(-3.1, 1.75, 3.02, 3.1, 1.85, 3.12, POTEAU); for (let i = 0; i < 4; i++) boite(-.6, .72 - i * .4, 3.2 + i * .3, .6, .82 - i * .4, 3.55 + i * .3, BOIS[i]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+}
