@@ -50,53 +50,6 @@ function creerMonde(scene, leger) {
   })));
   U.dome = dome; dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
 
-  // eau : disque à mailles de plus en plus larges, centré sur le bateau
-  const R = leger ? 70 : 110, N = leger ? 96 : 150, pos = [], idx = [];
-  for (let i = 0; i <= R; i++) { const r = i === 0 ? 0 : .5 * i + 10500 * Math.pow(i / R, 5.6); for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
-  for (let i = 0; i < R; i++) for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N, c = a + N, d = b + N; idx.push(a, b, c, b, d, c); }
-  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx);
-  const eau = horsReflet(new THREE.Mesh(ge, new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: U,
-    vertexShader: GLSL_VAGUES + `uniform vec2 centre;uniform float t;uniform mat4 reflM;varying vec3 w;varying vec4 r;
-    void main(){vec3 p=position;p.xz+=centre;vec2 g;float d=length(position.xz);p.y=vagueF(p.xz,g,1.-smoothstep(mix(120.,90.,large),mix(320.,240.,large),d),1.-smoothstep(300.,1100.,d));w=p;r=reflM*vec4(p.x,niveau,p.z,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: GLSL_CIEL + GLSL_VAGUES + `uniform sampler2D tex,refl;uniform float t;uniform vec4 bateau,lagP0,lagP1,front[3];uniform vec2 avant;uniform float vm;uniform float reel;uniform sampler2D lag0,lag1;varying vec3 w;varying vec4 r;
-    vec3 lagon(sampler2D l,vec4 p){vec2 q=(w.xz+(texture2D(tex,w.xz*.021).rg-.5)*7.-p.xy)*p.zw;return p.z>0.&&q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.?texture2D(l,q).rgb:vec3(0.);}
-    vec3 teinteEau(float c){return c<.3?mix(vec3(.004,.115,.165),vec3(.008,.21,.30),c/.3):c<.62?mix(vec3(.008,.21,.30),vec3(.02,.40,.45),(c-.3)/.32):mix(vec3(.02,.40,.45),vec3(.22,.66,.58),(c-.62)/.38);}   // eau profonde, turquoise, sable à fleur d'eau
-    void main(){
-      vec3 V=cameraPosition-w;float D=length(V);V/=D;vec2 g;float hv=vagueF(w.xz,g,exp(-D*.006),1.);vec4 air=airEn(w.xz);float vent=air.r*25.,ris=smoothstep(1.06,1.5,vent/vm)*large,rug=mix(1.,mix(.22,1.45,smoothstep(.5,11.,vent))+ris*.7,large);
-      vec2 a=texture2D(tex,w.xz*.021+vec2(.004,-.011)*t).rg-.5,b=texture2D(tex,w.zx*.083+vec2(-.022,.012)*t).rg-.5,c=texture2D(tex,w.xz*.31+vec2(.03,-.07)*t).rg-.5;
-      float pres=exp(-D*.012);
-      vec2 n=g*mix(mix(.3,.9,large),.9,pres)+rug*(a*.05+b*.13*mix(.4,1.,pres)+c*.17*pres)+rug*(texture2D(tex,w.zx*.9+vec2(.09,-.05)*t).rg-.5)*.1*exp(-D*.05);
-      vec3 N=normalize(vec3(-n.x,1.,-n.y));
-      float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);F=min(F,.86);
-      vec3 Rf=reflect(-V,N);Rf.y=abs(Rf.y);vec3 s=ciel(Rf);
-      vec4 m=texture2DProj(refl,r+vec4(n*r.w*.13,0.,0.));s=mix(s,m.rgb,m.a);
-      float gf=texture2D(tex,w.xz*.00115+.31).b*.65+texture2D(tex,w.zx*.0037).b*.35;float haut=smoothstep(.5,.72,gf)*(1.-reel);
-      vec3 fond=mix(vec3(.004,.115,.165),vec3(.03,.42,.42),haut);vec3 lg=max(lagon(lag0,lagP0),lagon(lag1,lagP1));
-      if(reel>.5){vec2 rq=mat2(.80,.60,-.60,.80)*w.xz,rp=mat2(.28,.96,-.96,.28)*w.xz;float gr=texture2D(tex,rq*.0113+.2).b*.36+texture2D(tex,rp*.0371).b*.36+texture2D(tex,rq*.143).b*.28;fond=teinteEau(clamp(lg.x+(gr-.5)*.10*smoothstep(.1,.4,lg.x),0.,1.));
-        fond=mix(fond,mix(vec3(.045,.075,.05),vec3(.17,.20,.10),smoothstep(.40,.60,gr)),smoothstep(.36,.62,lg.y)*.86);}   // récif et corail vivant : sombres, à fleur d'eau
-      fond*=1.-large*(.34*smoothstep(4.,14.,vent)*(1.-lg.x)+.5*air.g);fond*=1.-.38*ris;
-      fond+=vec3(.0,.10,.09)*smoothstep(-.05,.35,n.y+n.x*.4)*(1.-F);
-      vec2 q=w.xz-bateau.xy;float ca=cos(bateau.z),sa=sin(bateau.z);vec2 l=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
-      fond*=1.-.55*exp(-pow(l.x/.75,2.)-pow(l.y/4.6,4.))-.35*bateau.w*exp(-pow((l.x-2.25)/.4,2.)-pow(l.y/2.3,4.));
-      fond*=eauJ;s=mix(s,vec3(dot(s,vec3(.33)))*.62,air.g*.8*large)*(1.-.22*ris);vec3 col=mix(fond,s,F*(1.-.45*smoothstep(.4,.6,lg.y)));
-      float sp=max(dot(Rf,soleil),0.);col+=disque*vec3(1.,.98,.94)*(pow(sp,900.)*9.+pow(sp,120.)*.35)*(1.-air.g*large);
-      float ec=smoothstep(.3,.8,lg.z)*reel;if(ec>.02){float h1=texture2D(tex,w.xz*.031+vec2(.013,-.02)*t).b,h2=texture2D(tex,w.zx*.13+vec2(-.05,.03)*t).b,h3=texture2D(tex,w.xz*.61+vec2(.05,.09)*t).b;float hl=.5+.5*sin(t*.8+h1*16.);
-        col=mix(col,vec3(.80,.88,.89)*(.10+.9*jour),ec*smoothstep(.46,.78,h1*.34+h2*.36+h3*.30+.16*hl)*.88);}   // houle qui casse
-      if(large>.5){
-        vec2 dv=avant,q1=vec2(dot(w.xz,dv),dot(w.xz,vec2(-dv.y,dv.x)));float e1=texture2D(tex,w.xz*.037+dv*t*-.006).b*.5+texture2D(tex,w.zx*.113+t*.004).b*.32+texture2D(tex,w.xz*.41).b*.18;
-        float cr=clamp(hv*.9,-.2,.35),lo=smoothstep(120.,900.,D),k=smoothstep(3.6,15.,vent)*mix(1.,.35,lg.x);
-        float se=mix(.84,.56,k)-air.a*.16;float zone=smoothstep(se,se+.13,e1+cr*.22);vec2 fl=w.xz+n*3.;float d1=abs(texture2D(tex,fl*.105+t*.003).b-.5),d2=abs(texture2D(tex,fl.yx*.27-t*.005).b-.5),d3=texture2D(tex,fl*.83).b;float dent=smoothstep(.20,.02,min(d1,d2*1.25)-(zone-.55)*.13)*smoothstep(.25,.6,d3+zone*.25);
-        float m=zone*mix(dent,.55,lo)*smoothstep(3.2,5.,vent+air.a*9.);
-        float st=texture2D(tex,vec2(q1.x*.006,q1.y*.09)+.2).b*.6+texture2D(tex,vec2(q1.x*.017,q1.y*.23)).b*.4;m=max(m,.55*smoothstep(12.,17.,vent)*smoothstep(.55,.7,st));
-        for(int i=0;i<3;i++){if(front[i].w<.02)continue;vec2 q=w.xz-front[i].xy;float dq=length(q),av=dot(q/dq,dv);float b1=(dq-front[i].z)/16.+(e1-.5)*4.;m=max(m,front[i].w*smoothstep(-.05,.45,av)*exp(-b1*b1)*smoothstep(.36,.55,e1+.1));}
-        col=mix(col,vec3(.86,.93,.93)*(.12+.88*jour)*(1.-.35*air.g),clamp(m,0.,1.)*mix(.86,.6,lo));}
-      float fog=1.-exp(-pow(D*brume,1.5));col=mix(col,ciel(normalize(vec3(-V.x,.015,-V.z))),fog);
-      gl_FragColor=vec4(col,1.);${FIN}}`
-  })));
-  eau.frustumCulled = false; eau.renderOrder = 2; scene.add(eau);
-
   // îles et îlots
   const iles = [], obstacles = [];
   const palmes = [];
@@ -118,6 +71,8 @@ function creerMonde(scene, leger) {
   }
   ile(430, -470, 60, 3, true, 11); ile(-420, -170, 48, 3, true, 23); ile(560, 260, 42, 3, true, 5); ile(-260, 470, 55, 3, true, 91);
   ile(1500, -1700, 760, 330, false, 31); ile(-1900, -1300, 820, 390, false, 47); ile(2500, 500, 700, 260, false, 59); ile(-1500, 1900, 760, 300, false, 83); ile(300, -3100, 900, 420, false, 17);
+
+  const mer = creerEau(U, leger, obstacles), eau = horsReflet(mer.eau); scene.add(eau);
 
   // cocotiers
   const tronc = new THREE.CylinderGeometry(.1, .19, 7, 5, 6); tronc.translate(0, 3.5, 0); { const p = tronc.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.pow(p.getY(i) / 7, 2) * 1.5); }
@@ -179,10 +134,10 @@ function creerMonde(scene, leger) {
 
   const Q = new THREE.Quaternion(), O = new THREE.Vector3(), E = new THREE.Vector3(), Ey = new THREE.Euler();
   return {
-    U, eau, dome, poserBouees, obstacles, terre, large(o) { for (const m of [...iles, mt, mf]) m.visible = !o; obstacles.forEach(q => { q[3] ??= q[2]; q[2] = o ? 0 : q[3]; }); },   // au large : plus aucune terre
+    U, eau, detail: mer.detail, dome, poserBouees, obstacles, terre, large(o) { for (const m of [...iles, mt, mf]) m.visible = !o; obstacles.forEach(q => { q[3] ??= q[2]; q[2] = o ? 0 : q[3]; }); },   // au large : plus aucune terre
      sansLagon, decor: [...iles, mt, mf], cocotier: { tronc, feuilles, mTronc: mt.material, mFeuilles: mf.material }, vide() { s1.vide(); s2.vide(); },
     maj(s, t, dt, cible, aides, angle) {
-      U.t.value = t; U.centre.value.set(s.x, s.z); dome.position.set(s.x, 0, s.z); U.bateau.value.set(s.x, s.z, angle, borne(1 - s.gite * 5, 0, 1));
+      U.t.value = t; U.centre.value.set(s.x, s.z); U.fondL.value = iles[0].visible && !U.reel.value ? 1 : 0; if (!U.large.value) { U.vm.value = s.vent; U.avant.value.set(-Math.sin(s.ventDe), Math.cos(s.ventDe)); } dome.position.set(s.x, 0, s.z); U.bateau.value.set(s.x, s.z, angle, borne(1 - s.gite * 5, 0, 1));
       bouees.forEach((b, i) => { if (!b.visible) return; b.position.y = hauteurEau(b.position.x, b.position.z, t); b.rotation.x = Math.sin(t * 1.1 + i) * .05; b.rotation.z = Math.cos(t * .9 + i) * .05; b.f.rotation.y = -s.ventDe - Math.PI / 2 + Math.sin(t * 5 + i) * .12; const act = !cible || cible.i == null || cible.i.includes(i); b.scale.setScalar(act ? 1 : .6); });
       const m = s.m, arr = m.u >= 0 ? -1 : 1;
       if (s.pahi) { const rx = -m.f[1] * 1.056, rz = m.f[0] * 1.056, ax = s.x + m.f[0] * 3.6 * arr, az = s.z + m.f[1] * 3.6 * arr; s1.maj(ax + rx, az + rz, m.u, t, dt); s2.maj(ax - rx, az - rz, m.u, t, dt); }   // une trace par coque

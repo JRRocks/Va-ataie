@@ -2,7 +2,7 @@
 
 Jeu de navigation polynésienne, un seul fichier HTML, sans connexion, PC et téléphone. Répondre en français simple.
 
-- Base : version 0.15 (`versions/`, ne jamais modifier une version livrée).
+- Base : version 0.16 (`versions/`, ne jamais modifier une version livrée).
 - Sources : `sources/<domaine>/`. Assembler : `python3 outils/assembler.py` (écrit `Camakau_jeu.html`, non suivi par git).
 - Ces sources ont été extraites de la 0.15. Les outils, données d'origine et documents cités dans les commentaires (`docs/poids.md`, `outils/8_lagons.py`...) sont restés sur le PC de l'utilisateur.
 - Fichiers « produit par », « ne pas modifier à la main » : ne pas les éditer sans le dire.

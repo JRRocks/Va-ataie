@@ -1,7 +1,7 @@
 
 // Boucle du jeu, leçons, conseils, commandes.
 {
-  const VERSION = '0.15', $ = i => document.getElementById(i), ND = 1.944, leger = matchMedia('(pointer:coarse)').matches;
+  const VERSION = '0.16', $ = i => document.getElementById(i), ND = 1.944, leger = matchMedia('(pointer:coarse)').matches;
   const SOURCES = `<p>Côtes, récifs, villages : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target=_blank rel=noopener>OpenStreetMap</a>, licence ODbL.</p><p>Lagons, récifs et corail : contient des données Copernicus Sentinel modifiées (2016-2026).</p><p lang=en>Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p><p lang=en>The original data used for this product have been supplied by JAXA’s ALOS World 3D. SRTM data courtesy of the U.S. Geological Survey.</p><p>Relief adapté : sommets de Tahiti et de quelques îles reconstitués. Ne pas utiliser pour naviguer.</p>`;
   const lire = (k, d) => { try { return JSON.parse(localStorage.getItem('pirogues-ensemble.' + k) ?? (k === 'depart' ? null : localStorage.getItem('pirogues-carte.' + k))) ?? d; } catch { return d; } }, garder = (k, v) => { try { localStorage.setItem('pirogues-ensemble.' + k, JSON.stringify(v)); } catch { } };
   let faites = lire('faites', []), record = lire('record', 0), aides = lire('aides', true), son = lire('son', true);
@@ -273,7 +273,7 @@
   function dessiner() {
     const ni = MER.niveau; planEau[0].constant = .04 - ni; miroir.position.set(cam.position.x, 2 * ni - cam.position.y, cam.position.z); miroir.up.set(0, -1, 0); miroir.lookAt(vise.x, 2 * ni - vise.y, vise.z); miroir.projectionMatrix.copy(cam.projectionMatrix); miroir.projectionMatrixInverse.copy(cam.projectionMatrixInverse); miroir.updateMatrixWorld();
     monde.U.reflM.value.copy(biais).multiply(miroir.projectionMatrix).multiply(miroir.matrixWorldInverse);
-    rendu.setClearColor(0, 0); rendu.clippingPlanes = planEau; rendu.setRenderTarget(cible); rendu.clear(); pir.lumiere(miroir.matrixWorldInverse); rendu.render(scene, miroir);
+    rendu.setClearColor(0, 0); monde.detail(rendu); rendu.clippingPlanes = planEau; rendu.setRenderTarget(cible); rendu.clear(); pir.lumiere(miroir.matrixWorldInverse); rendu.render(scene, miroir);
     rendu.setRenderTarget(null); rendu.clippingPlanes = []; pir.lumiere(cam.matrixWorldInverse); rendu.shadowMap.autoUpdate = false; rendu.render(scene, cam); rendu.shadowMap.autoUpdate = true;
   }
 
