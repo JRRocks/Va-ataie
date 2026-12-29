@@ -2,15 +2,16 @@
 // Polynésie française réelle : îles à 1/10 d'après CARTE (carte_donnees.js), pour la navigation libre.
 // Deux repères : l'eau et la pirogue gardent leur repère local (s.x, s.z) ; G est la position sur la carte. Au large, G avance VITE fois
 // plus que la pirogue sur l'eau : les îles s'approchent plus vite, mais sillage, vagues et vitesse affichée restent normaux.
+// L'échelle dessinée est à part (echelle.js) : le groupe racine est posé sur la pirogue et agrandi de vue.e. Les calculs restent au 1/10, soit la vraie position divisée par 10.
 const REEL = { VITE: 5, PRES: 450, LOIN: 650, VUE: 9000, MAILLE: 6, BLOC: 48, DEPART: [420, -780] };
 function creerMondeReel(scene, monde, leger) {
-  const { MAILLE, BLOC } = REEL, G = { x: 0, z: 0 }, dec = { x: 0, z: 0 }; let ecueil = 999, px = 0, pz = 0, actif = false, k = 1, infoT = 0, proches = [], lent = false;
+  const { MAILLE, BLOC } = REEL, G = { x: 0, z: 0 }, dec = { x: 0, z: 0 }; let ecueil = 999, px = 0, pz = 0, actif = false, k = 1, infoT = 0, proches = [], lent = false; const vue = creerEchelle(scene, monde);
   const racine = new THREE.Group(); racine.visible = false; scene.add(racine);
   const teinte = h => new THREE.Color(h), PAL = ['#2f6f78', '#2f6f78', '#5e8f80', '#f0dfae', '#b3bd76', '#8d9654', '#587039', '#76884a', '#cdbb9c', '#aaa79e'].map(teinte), CRETE = teinte('#a99a5c'), OMBRE = teinte('#43552a'), tmp = new THREE.Color();
   const hasard = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   // grain du sol
   const grain = (() => { const n = 128, d = new Uint8Array(n * n * 4), r = alea(5), g = []; for (let i = 0; i < 24; i++) g.push([Math.round(r() * 22 - 11), Math.round(r() * 22 - 11), r() * 6.28]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (const q of g) v += Math.sin(6.28318 * (q[0] * x + q[1] * y) / n + q[2]); v = borne(205 + v * 7 + (r() - .5) * 36, 120, 255); d.set([v, v, v, 255], (y * n + x) * 4); } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; })();
-  const matiere = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain });
+  const matiere = vue.adapter(new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }), true);
 
   // ---------- une île : décompression, puis blocs de terrain à finesse variable ----------
   const iles = CARTE.iles.map(d => ({ ...d, etat: 0, r: Math.max(...d.c.map((v, i) => i % 2 ? 0 : Math.hypot(v, d.c[i + 1]))) }));
@@ -60,20 +61,36 @@ function creerMondeReel(scene, monde, leger) {
   // ---------- arbres, cocotiers et maisons autour de la pirogue ----------
   const arbre = new THREE.IcosahedronGeometry(2, 1); arbre.scale(1, .8, 1); arbre.translate(0, 1.7, 0);
   const lot = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; vegetation.add(o); return o; }, vegetation = new THREE.Group(); racine.add(vegetation);
-  const NP = leger ? 380 : 900, NA = leger ? 500 : 1400, NM = leger ? 160 : 350, co = monde.cocotier, troncs = lot(co.tronc, co.mTronc, NP), palmes = lot(co.feuilles, co.mFeuilles, NP), arbres = lot(arbre, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), NA), bois = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), fares = ['A', 'B', 'C'].map(m => lot(creerFare(m), bois, NM));
-  const autour = []; { const R = leger ? 62 : 85; for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) if (x * x + z * z < R * R) autour.push([x, z, x * x + z * z]); autour.sort((a, b) => a[2] - b[2]); }
+  const NP = leger ? 700 : 1800, NA = leger ? 1000 : 3500, NM = leger ? 160 : 350, co = monde.cocotier, troncs = lot(co.tronc, co.mTronc, NP), palmes = lot(co.feuilles, co.mFeuilles, NP), arbres = lot(arbre, vue.adapter(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), NA), bois = vue.adapter(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), fares = ['A', 'B', 'C'].map(m => lot(creerFare(m), bois, NM));
+  vue.adapter(co.mTronc); vue.adapter(co.mFeuilles); const autour = []; { const R = leger ? 62 : 85; for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) if (x * x + z * z < R * R) autour.push([x, z, x * x + z * z]); autour.sort((a, b) => a[2] - b[2]); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0), ancre = { x: 1e9, z: 1e9 };
+  function planterVrai() {                                          // à 1/1 : plantes et maisons à leur vraie taille ; cases de 12 m réels jusqu'à 1 km, puis de 36 m jusqu'à 3 km
+    ancre.x = G.x; ancre.z = G.z; let np = 0, na = 0, nm = 0; const nf = [0, 0, 0], V0 = proches.filter(I => I.etat === 2 && I.cote < 800);
+    for (const C of [1.2, 3.6]) for (const I of V0) for (const [ax, az, r2] of autour) {
+      if (C > 2 && r2 < autour.length / 28.3) continue; const gx = Math.round(G.x / C), gz = Math.round(G.z / C);
+      const X = gx + ax, Z = gz + az, v = hasard(X * 3 + 1, Z), u = hasard(X, Z * 5 + 2), x = (X + u * .8 - .4) * C, z = (Z + v * .8 - .4) * C, a = (x - I.x - I.ox) / MAILLE, b = (z - I.z - I.oz) / MAILLE, i = Math.floor(a), j = Math.floor(b); if (i < 1 || j < 1 || i >= I.w - 2 || j >= I.h - 2) continue; const c = I.K[Math.round(b) * I.w + Math.round(a)]; if (c < 3 || c === 9) continue;
+      const f = a - i, g = b - j, h = (haut(I, i, j) * (1 - f) + haut(I, i + 1, j) * f) * (1 - g) + (haut(I, i, j + 1) * (1 - f) + haut(I, i + 1, j + 1) * f) * g; if (h < 2) continue;
+      const w = hasard(X + 7, Z * 3), quoi = c === 8 ? (w < .10 ? 2 : w < .16 ? 0 : w < .24 ? 1 : -1) : c === 7 ? (w < .3 ? 0 : w < .5 ? 1 : -1) : c === 3 ? (w < .12 ? 0 : -1) : c === 6 ? (w < .8 ? 1 : w < .84 && h < 60 ? 0 : -1) : c === 5 ? (w < .4 ? 1 : -1) : w < .08 ? 0 : w < .2 ? 1 : -1; if (quoi < 0) continue;
+      const s = .1 * (.75 + u * .6); V.set(x - G.x, h / 10 - .06, z - G.z); Q.setFromAxisAngle(HAUT, u * 40);
+      if (quoi === 0 && np < NP) { M.compose(V, Q, E.set(s * 1.6, s * 1.6, s * 1.6)); troncs.setMatrixAt(np, M); palmes.setMatrixAt(np++, M); }
+      else if (quoi === 1 && na < NA) { M.compose(V, Q, E.set(s * 2.6, s * (2 + v), s * 2.6)); arbres.setMatrixAt(na, M); arbres.setColorAt(na++, tmp.copy(PAL[c > 6 ? 6 : c]).multiplyScalar(.65 + u * .5)); }
+      else if (quoi === 2 && nm < NM) { V.y += .07; M.compose(V, Q.setFromAxisAngle(HAUT, Math.round(u * 4) * .4), E.set(.1, .1, .1)); const t = h < 14 ? (v < .5 ? 2 : v < .7 ? 0 : 1) : v < .4 ? 0 : v < .7 ? 1 : 2; fares[t].setMatrixAt(nf[t]++, M); nm++; }
+    }
+    compter(np, na, nf);
+  }
+  const compter = (np, na, nf) => { troncs.count = palmes.count = np; arbres.count = na; fares.forEach((o, i) => o.count = nf[i]); for (const o of [troncs, palmes, arbres, ...fares]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } };
+  const NP0 = leger ? 380 : 900, NA0 = leger ? 500 : 1400;            // plafonds d'origine, au 1/10
   function planter() {
     ancre.x = G.x; ancre.z = G.z; let np = 0, na = 0, nm = 0; const nf = [0, 0, 0], gx = Math.round(G.x / MAILLE), gz = Math.round(G.z / MAILLE);
     for (const I of proches.filter(I => I.etat === 2 && I.cote < 700)) for (const [ax, az] of autour) {
       const x = gx + ax - Math.round((I.x + I.ox) / MAILLE), z = gz + az - Math.round((I.z + I.oz) / MAILLE); if (x < 1 || z < 1 || x >= I.w - 1 || z >= I.h - 1) continue; const i = z * I.w + x, c = I.K[i]; if (c < 3 || c === 9 || I.H[i] < 5) continue;
       const v = hasard(x * 3 + I.w, z), u = hasard(x, z * 5 + I.h), quoi = c === 8 ? (v < .3 ? 2 : v < .42 ? 0 : -1) : c === 7 ? (v < .3 ? 0 : v < .42 ? 1 : -1) : c === 3 ? (v < .1 ? 0 : -1) : c === 6 ? (v < .55 ? 1 : v < .57 && I.H[i] < 60 ? 0 : -1) : c === 5 ? (v < .2 ? 1 : -1) : v < .04 ? 0 : -1; if (quoi < 0) continue;
       const s = .75 + u * .6; V.set(I.x + I.ox + (x + u * .7 - .35) * MAILLE - G.x, I.H[i] / 10 - .25, I.z + I.oz + (z + v * .7 - .35) * MAILLE - G.z); Q.setFromAxisAngle(HAUT, u * 40);
-      if (quoi === 0 && np < NP) { M.compose(V, Q, E.set(s, s, s)); troncs.setMatrixAt(np, M); palmes.setMatrixAt(np++, M); }
-      else if (quoi === 1 && na < NA) { M.compose(V, Q, E.set(s * 1.1, s * (.8 + v * .5), s * 1.1)); arbres.setMatrixAt(na, M); arbres.setColorAt(na++, tmp.copy(PAL[c === 7 ? 6 : c]).multiplyScalar(.65 + u * .5)); }
+      if (quoi === 0 && np < NP0) { M.compose(V, Q, E.set(s, s, s)); troncs.setMatrixAt(np, M); palmes.setMatrixAt(np++, M); }
+      else if (quoi === 1 && na < NA0) { M.compose(V, Q, E.set(s * 1.1, s * (.8 + v * .5), s * 1.1)); arbres.setMatrixAt(na, M); arbres.setColorAt(na++, tmp.copy(PAL[c === 7 ? 6 : c]).multiplyScalar(.65 + u * .5)); }
       else if (quoi === 2 && nm < NM) { V.y += .35; M.compose(V, Q.setFromAxisAngle(HAUT, Math.round(u * 4) * .4), E.set(1, 1, 1)); const t = I.H[i] < 14 ? (v < .16 ? 2 : v < .24 ? 0 : 1) : v < .14 ? 0 : v < .24 ? 1 : 2; fares[t].setMatrixAt(nf[t]++, M); nm++; }     // pilotis plus fréquents au bord de l'eau
     }
-    troncs.count = palmes.count = np; arbres.count = na; fares.forEach((o, i) => o.count = nf[i]); for (const o of [troncs, palmes, arbres, ...fares]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
+    compter(np, na, nf);
   }
 
   // ---------- distances ----------
@@ -85,7 +102,7 @@ function creerMondeReel(scene, monde, leger) {
       if (I.etat === 2) I.g.visible = I.cote < REEL.VUE;
     }
     proches = [...iles].sort((a, b) => a.cote - b.cote).slice(0, 6);
-    const L = proches.filter(I => I.etat === 2 && I.lag); [0, 1].forEach(i => { monde.U['lag' + i].value = L[i]?.lag || monde.sansLagon; const I = L[i]; monde.U['lagP' + i].value.set(I ? 1 : 0, 0, I ? 1 / (I.w * MAILLE) : 0, I ? 1 / (I.h * MAILLE) : 0); }); proches.lag = L; ecueil = ecart();
+    const L = proches.filter(I => I.etat === 2 && I.lag); [0, 1].forEach(i => { monde.U['lag' + i].value = L[i]?.lag || monde.sansLagon; const I = L[i]; monde.U['lagP' + i].value.set(I ? 1 : 0, 0, I ? 1 / (I.w * MAILLE) : 0, I ? 1 / (I.h * MAILLE) : 0); }); proches.lag = L; ecueil = ecart(); if (vue.nouveau) vue.d = terreProche(G.x, G.z);
   }
   function lire(x, z) {                                             // hauteur interpolée (m), pente et classe à une position de la carte
     let r = { h: -3, dx: 0, dz: 0, c: 0 };
@@ -94,6 +111,22 @@ function creerMondeReel(scene, monde, leger) {
   }
   function ecart() {                                                // distance (m) du récif le plus proche, par cases de 24 m : l'avance rapide s'arrête à son approche
     let m = 999; for (const I of proches) if (I.D) { const u = (G.x - I.x - I.ox + 3) / 24, v = (G.z - I.z - I.oz + 3) / 24, h = I.D.length / I.dw; for (let j = Math.max(0, Math.floor(v) - 11); j < Math.min(h, v + 11); j++) for (let i = Math.max(0, Math.floor(u) - 11); i < Math.min(I.dw, u + 11); i++) if (I.D[j * I.dw + i]) m = Math.min(m, 24 * Math.hypot(Math.max(0, Math.abs(i + .5 - u) - .5), Math.max(0, Math.abs(j + .5 - v) - .5))); } return m;
+  }
+  // Terre ou récif le plus proche d'un point, sur 1 000 unités (10 km réels) : distance et position. Au-delà, contour simplifié.
+  function terreProche(x, z) {
+    let m = 1e18, px = x, pz = z; const voir = (d, a, b) => { if (d < m) { m = d; px = a; pz = b; } };
+    for (const I of iles) { if (Math.hypot(I.x - x, I.z - z) - I.r > 1600) continue;
+      for (let i = 0; i < I.c.length; i += 2) voir((x - I.x - I.c[i]) ** 2 + (z - I.z - I.c[i + 1]) ** 2, I.x + I.c[i], I.z + I.c[i + 1]);
+      if (I.D) { const u = (x - I.x - I.ox + 3) / 24, v = (z - I.z - I.oz + 3) / 24, h = I.D.length / I.dw; for (let j = Math.max(0, Math.floor(v) - 42); j < Math.min(h, v + 42); j++) for (let i = Math.max(0, Math.floor(u) - 42); i < Math.min(I.dw, u + 42); i++) if (I.D[j * I.dw + i]) voir((24 * Math.max(0, Math.abs(i + .5 - u) - .5)) ** 2 + (24 * Math.max(0, Math.abs(j + .5 - v) - .5)) ** 2, I.x + I.ox - 3 + (i + .5) * 24, I.z + I.oz - 3 + (j + .5) * 24); }
+      if (I.H) { const u = (x - I.x - I.ox) / MAILLE, v = (z - I.z - I.oz) / MAILLE; for (let j = Math.max(0, Math.floor(v) - 40); j < Math.min(I.h, v + 40); j++) for (let i = Math.max(0, Math.floor(u) - 40); i < Math.min(I.w, u + 40); i++) if (I.H[j * I.w + i] > 0) voir(((i - u) ** 2 + (j - v) ** 2) * MAILLE * MAILLE, I.x + I.ox + i * MAILLE, I.z + I.oz + j * MAILLE); }
+    }
+    return { d: Math.min(9999, Math.sqrt(m)), x: px, z: pz };
+  }
+  function approche(km) {                                           // point d'eau libre à km (réels) de l'île la plus proche, pour comparer les échelles
+    const I = proches[0], d = km * 100; let r = null, m = 1e18; for (let i = 0; i < 32; i++) {   // depuis le large, on avance vers l'île jusqu'à la bonne distance ; de préférence du côté où l'on est
+      const a = I.vers + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .19; let l = I.r + d + 60, x, z, q; for (let n = 0; n < 30 && l > 0; n++) { x = I.x + Math.sin(a) * l; z = I.z - Math.cos(a) * l; q = terreProche(x, z); if (q.d < d * 1.05) break; l -= Math.max(1, q.d - d); }
+      const e = Math.abs(q.d - d) / d + i * .02; if (q.d > d * .7 && e < m) { m = e; r = { x, z, vers: Math.atan2(I.x - x, z - I.z) }; } if (m < .06) break;
+    } return r;
   }
   function recif(x, z) {                                            // part de récif sous un point (0 à 1) et direction de l'eau libre
     for (const I of proches) { if (!I.O) continue; const u = (x - I.x - I.ox + 3) / 3 - .5, v = (z - I.z - I.oz + 3) / 3 - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= I.fw - 1 || j >= I.fh - 1) continue;
@@ -108,21 +141,21 @@ function creerMondeReel(scene, monde, leger) {
     for (const e of [-1.25, 1.25, -.7, .7, 0]) { const c = large + e, v = ang(s.ventDe - c), n = Math.abs(ang(c - s.cap)) + (Math.abs(v) < 1.05 ? 6 : 0) + (Math.sign(v) !== bord ? 3 : 0); if (n < m) { m = n; degage.cap = c; } }
   }
   return {
-    G, dec, iles, lire, recif, charger, racine, set lent(v) { lent = v; }, get ecueil() { return ecueil; }, get k() { return k; }, get actif() { return actif; }, get proches() { return proches; },
-    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; mesurer(); infoT = 0; } else for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); },
+    G, dec, iles, lire, recif, charger, racine, vue, approche, terreProche, set lent(v) { lent = v; }, get ecueil() { return ecueil; }, get k() { return k; }, get actif() { return actif; }, get proches() { return proches; },
+    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; if (!oui) vue.repos(); monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; vue.saut = true; mesurer(); infoT = 0; } else for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); },
     pas(s, dt) {                                                    // après chaque pas de la physique
-      if (!actif) return; G.x += (s.x - px) * k; G.z += (s.z - pz) * k; const fx = Math.sin(s.cap), fz = -Math.cos(s.cap);
-      const touche = (nx, nz, p, sur) => { const w = s.vx * nx + s.vz * nz; s.x += nx * p; s.z += nz * p; G.x += nx * p; G.z += nz * p; if (w < 0) { s.vx -= w * nx; s.vz -= w * nz; } s.vx *= 1 - dt; s.vz *= 1 - dt; if (degage.t <= 0) degager(s, nx, nz); degage.t = 3.5; degage.x = nx; degage.z = nz; degage.sur = sur; };
+      if (!actif) return; G.x += (s.x - px) * k; G.z += (s.z - pz) * k; const fx = Math.sin(s.cap), fz = -Math.cos(s.cap), e = 1 / vue.e;   // e : unités de la carte pour 1 m dessiné
+      const touche = (nx, nz, p, sur) => { const w = s.vx * nx + s.vz * nz; s.x += nx * p; s.z += nz * p; G.x += nx * p * e; G.z += nz * p * e; if (w < 0) { s.vx -= w * nx; s.vz -= w * nz; } s.vx *= 1 - dt; s.vz *= 1 - dt; if (degage.t <= 0) degager(s, nx, nz); degage.t = 3.5; degage.x = nx; degage.z = nz; degage.sur = sur; };
       if (bloque.vers) {                                            // l'équipage hale la pirogue vers l'eau libre d'où elle vient
-        const a = bloque.vers.x - G.x, b = bloque.vers.z - G.z, l = Math.hypot(a, b), p = Math.min(l, 1.6 * dt); if (l > .3) { s.x += a / l * p; s.z += b / l * p; G.x += a / l * p; G.z += b / l * p; }
+        const a = bloque.vers.x - G.x, b = bloque.vers.z - G.z, l = Math.hypot(a, b) / e, p = Math.min(l, 1.6 * dt); if (l > .3) { const u = a / l / e, v = b / l / e; s.x += u * p; s.z += v * p; G.x += u * p * e; G.z += v * p * e; }
         s.vx = s.vz = 0; s.w = 0; if (!s.shunt && !s.vire) s.cap += borne(ang(bloque.vers.cap - s.cap), -.4 * dt, .4 * dt); px = s.x; pz = s.z; if (l < .5) { bloque.vers = null; bloque.t = degage.t = 0; } return;
       }
       for (const q of [4.6, 0, -4.6]) {
-        const x = G.x + fx * q, z = G.z + fz * q, c = recif(x, z); if (c && (c.nx || c.nz)) touche(c.nx, c.nz, .12, 'récif');
-        const r = lire(x, z); if (r.h > -.5) { const l = Math.hypot(r.dx, r.dz); if (l > 1e-3) touche(-r.dx / l, -r.dz / l, Math.min(.12, (r.h + .5) * 2), 'rive'); }
+        const x = G.x + fx * q * e, z = G.z + fz * q * e, c = recif(x, z); if (c && (c.nx || c.nz)) touche(c.nx, c.nz, .12, 'récif');
+        const r = lire(x, z); r.h /= e; if (r.h > -.5) { const l = Math.hypot(r.dx, r.dz); if (l > 1e-3) touche(-r.dx / l, -r.dz / l, Math.min(.12, (r.h + .5) * 2), 'rive'); }
       }
-      if (degage.t <= 0) { const d = sillage[sillage.length - 1]; if (!d || Math.hypot(G.x - d.x, G.z - d.z) > 6) { sillage.push({ x: G.x, z: G.z }); if (sillage.length > 12) sillage.shift(); } bloque.t = 0; }
-      else { if (bloque.t === 0) { bloque.x = G.x; bloque.z = G.z; } bloque.t += dt; if (bloque.t > 9) { if (Math.hypot(G.x - bloque.x, G.z - bloque.z) < 9 && sillage.length > 1) { let d = sillage.pop(); while (sillage.length > 1 && Math.hypot(d.x - G.x, d.z - G.z) < 18) d = sillage.pop(); bloque.vers = { x: d.x, z: d.z, cap: degage.cap }; } bloque.t = 0; } }
+      if (degage.t <= 0) { const d = sillage[sillage.length - 1]; if (!d || Math.hypot(G.x - d.x, G.z - d.z) > 6 * e) { sillage.push({ x: G.x, z: G.z }); if (sillage.length > 12) sillage.shift(); } bloque.t = 0; }
+      else { if (bloque.t === 0) { bloque.x = G.x; bloque.z = G.z; } bloque.t += dt; if (bloque.t > 9) { if (Math.hypot(G.x - bloque.x, G.z - bloque.z) < 9 * e && sillage.length > 1) { let d = sillage.pop(); while (sillage.length > 1 && Math.hypot(d.x - G.x, d.z - G.z) < 18 * e) d = sillage.pop(); bloque.vers = { x: d.x, z: d.z, cap: degage.cap }; } bloque.t = 0; } }
       if (degage.t > 0) {                                           // échoué : l'équipage repousse la pirogue et la remet le long de la côte
         degage.t -= dt; const w = s.vx * degage.x + s.vz * degage.z; if (w < .9) { s.vx += degage.x * dt * 2.2; s.vz += degage.z * dt * 2.2; } if (!s.shunt && !s.vire) s.cap += borne(ang(degage.cap - s.cap), -.45 * dt, .45 * dt);
       }
@@ -134,10 +167,12 @@ function creerMondeReel(scene, monde, leger) {
     },
     texteSeul() { return bloque.vers || degage.t > 0; },
     maj(s, dt) {
-      if (!actif) return; infoT -= dt; if (infoT <= 0) { infoT = .3; mesurer(); } const cote = proches[0].cote, but = lent ? 1 : 1 + (REEL.VITE - 1) * Math.min(doux(REEL.PRES, REEL.LOIN, cote), doux(90, 220, ecueil)); k += (but - k) * Math.min(1, dt * 1.5); if (but === 1 && k < 1.02) k = 1;
-      dec.x = s.x - G.x; dec.z = s.z - G.z; for (const I of iles) if (I.etat === 2) I.g.position.set(I.x + dec.x, 0, I.z + dec.z);
-      if (Math.hypot(G.x - ancre.x, G.z - ancre.z) > 40 && (cote < 700 || ancre.x > 1e8 || arbres.count)) { if (proches[0].etat === 2 || cote > 700) planter(); } vegetation.position.set(ancre.x > 1e8 ? 0 : ancre.x + dec.x, 0, ancre.z > 1e8 ? 0 : ancre.z + dec.z);
-      (proches.lag || []).slice(0, 2).forEach((I, i) => { const p = monde.U['lagP' + i].value; p.x = I.x + I.ox - MAILLE / 2 + dec.x; p.y = I.z + I.oz - MAILLE / 2 + dec.z; });
+      if (!actif) return; infoT -= dt; if (infoT <= 0) { infoT = .3; mesurer(); } vue.lent = lent; const cote = proches[0].cote, n = vue.nouveau, but = lent ? 1 : n ? vue.vitesse() : 1 + (REEL.VITE - 1) * Math.min(doux(REEL.PRES, REEL.LOIN, cote), doux(90, 220, ecueil)); k += (but - k) * Math.min(1, dt * 1.5); if (but === 1 && Math.abs(k - 1) < .02) k = 1; vue.maj(G, dt); const S = vue.e;
+      dec.x = s.x - G.x; dec.z = s.z - G.z; racine.position.set(s.x + vue.x, 0, s.z + vue.z); racine.scale.setScalar(S); for (const I of iles) if (I.etat === 2) I.g.position.set(I.x - G.x, n ? -vue.courbure(I.cote) : 0, I.z - G.z);
+      if (vue.vrai !== n) { vue.vrai = n; ancre.x = 1e9; }
+      if (n) { if (vue.d.d < 330 && Math.hypot(G.x - ancre.x, G.z - ancre.z) > 12 && proches[0].etat === 2) planterVrai(); vegetation.visible = vue.d.d < 350 && ancre.x < 1e8; }
+      else { vegetation.visible = true; if (Math.hypot(G.x - ancre.x, G.z - ancre.z) > 40 && (cote < 700 || ancre.x > 1e8 || arbres.count)) { if (proches[0].etat === 2 || cote > 700) planter(); } } vegetation.position.set(ancre.x > 1e8 ? 0 : ancre.x - G.x, 0, ancre.z > 1e8 ? 0 : ancre.z - G.z);
+      (proches.lag || []).slice(0, 2).forEach((I, i) => { const p = monde.U['lagP' + i].value; p.x = s.x + vue.x + (I.x + I.ox - MAILLE / 2 - G.x) * S; p.y = s.z + vue.z + (I.z + I.oz - MAILLE / 2 - G.z) * S; p.z = 1 / (I.w * MAILLE * S); p.w = 1 / (I.h * MAILLE * S); });
       finesse(leger ? 1 : 3);
     },
     texte() {
