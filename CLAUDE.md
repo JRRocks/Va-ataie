@@ -7,6 +7,9 @@ Jeu de navigation polynésienne, un seul fichier HTML, sans connexion, PC et té
 - Ces sources ont été extraites de la 0.15. Les outils, données d'origine et documents cités dans les commentaires (`docs/poids.md`, `outils/8_lagons.py`...) sont restés sur le PC de l'utilisateur.
 - Fichiers « produit par », « ne pas modifier à la main » : ne pas les éditer sans le dire.
 
+- Langages choisis par domaine : `docs/langages.md`.
+- Principe de l'utilisateur : le jeu reproduit le réel. Une pirogue fragile en vrai reste fragile en jeu ; on corrige le moteur physique s'il est faux, pas la conception de la pirogue.
+
 ## Domaines
 
 Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessaire ailleurs se signale à la session principale.
