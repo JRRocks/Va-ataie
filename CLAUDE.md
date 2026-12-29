@@ -23,7 +23,10 @@ Chaque session ne modifie que son dossier, sur sa branche. Une retouche nécessa
 | Météo | `sources/meteo/` | `domaine/meteo` |
 | Étoiles | `sources/etoiles/` | `domaine/etoiles` |
 | Physique | `sources/physique/` | `domaine/physique` |
-| Session principale : jeu, leçons, page, modèles, réunion, numéro de version | `sources/commun/`, `sources/page.html` | `main` |
+| Interface (UI/UX) : écrans, menus, commandes, textes, lisibilité, téléphone | `sources/page.html`, `sources/interface/`, parties d'interface de `sources/commun/jeu.js` (voir dessous) | `domaine/interface` |
+| Session principale : jeu, leçons, modèles, eau, réunion, numéro de version | `sources/commun/` | `main` |
+
+Interface dans `jeu.js` : `habiller`, `menuMeteo`, `presenter`, `menu`, `reussir`, `chavire`, `conseil*`, `cadran*`, `afficher`, les écouteurs de boutons, touches et gestes. Pas la boucle, la caméra, la physique ni le dessin 3D. Les écrans rangés dans un autre dossier (`carte/carte_ecran.js`, `etoiles/traversee.js`) restent à leur domaine : Interface propose, le domaine ou la session principale applique.
 
 `docs/taches.md` : ce qui reste à faire par domaine.
 
