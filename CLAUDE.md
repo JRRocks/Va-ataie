@@ -11,6 +11,7 @@ Jeu de navigation polynésienne, un seul fichier HTML, sans connexion, PC et té
 - Principe de l'utilisateur : le jeu reproduit le réel. Une pirogue fragile en vrai reste fragile en jeu ; on corrige le moteur physique s'il est faux, pas la conception de la pirogue.
 - Modes : la Polynésie complète (109 îles, cartes à l'écran) sert seulement au mode « Grande traversée » ; la navigation libre garde le lagon d'origine. En cours dans `domaine/carte`, avec accès temporaire à `sources/commun/jeu.js` et `sources/page.html`.
 - Les effets météo d'une île dépendent de sa vraie taille et de sa vraie distance, quelle que soit l'échelle dessinée.
+- La physique tourne en Rust (`rust/README.md`) ; les `simulation*.js` restent en secours. Tout changement de calcul dans `sources/physique/*.js` ou `sources/meteo/vagues.js` doit être fait aussi dans `rust/src/` ; `node rust/comparer.js` le vérifie.
 
 ## Domaines
 
