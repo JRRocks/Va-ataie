@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Camakau, essai de l’eau</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a3a46;color:#fff;font:500 15px Outfit,system-ui,sans-serif}
+#scene{position:fixed;inset:0;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}canvas[hidden]{display:none}
+.bloc{position:fixed;background:rgba(4,38,46,.8);border-radius:14px;padding:10px}
+#haut{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));max-width:calc(100vw - 20px)}
+#bas{bottom:calc(10px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 20px)}
+.g{display:flex;gap:6px}button{font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#68f0c8;color:#04262e}button:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}button:disabled{opacity:.5}
+#etat{margin:8px 2px 0;font-variant-numeric:tabular-nums}#bilan{margin:8px 2px 0;white-space:pre-line;color:#ffe14d}
+@media(max-height:500px){#bas button{padding:6px 10px}}
+</style></head><body>
+<div id="scene"><canvas id="vueA"></canvas><canvas id="vueB" hidden></canvas></div>
+<div class="bloc" id="haut"><div class="g" role="group" aria-label="Eau"><button data-c="eau:actuelle">Eau actuelle</button><button data-c="eau:nouvelle">Nouvelle eau</button></div><p id="etat">Préparation…</p><p id="bilan" hidden></p></div>
+<div class="bloc" id="bas"><div class="g" role="group" aria-label="Lieu"><button data-c="lieu:lagon">Lagon</button><button data-c="lieu:large">Large</button></div><div class="g" role="group" aria-label="Vent"><button data-c="vent:3">Petit</button><button data-c="vent:6">Moyen</button><button data-c="vent:9">Frais</button></div><div class="g"><button id="mesurer">Comparer la fluidité</button><button id="gl" hidden></button></div></div>
+<!--SOURCES-->
+</body></html>
