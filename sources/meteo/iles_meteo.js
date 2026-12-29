@@ -24,6 +24,6 @@ function creerIlesMeteo(reel) {
     L.sort((a, b) => a[0] - b[0]); M.iles.length = 0; for (const q of L.slice(0, 16)) M.iles.push(q[1]);
     M.passes.length = 0; for (const p of passes) if (Math.hypot(p.x - G.x, p.z - G.z) < 2600) M.passes.push(p);
   };
-  M.ronds = ronds; M.modele = haute => ronds.find(R => R.nom === (haute ? 'Ua Pou' : 'Mataiva'));   // îles seules et presque rondes : les phénomènes s'y lisent bien
+  M.ronds = ronds; M.modele = q => ronds.find(R => R.nom === (typeof q === 'string' ? q : q ? 'Ua Pou' : 'Mataiva'));   // îles seules et presque rondes : les phénomènes s'y lisent bien
   return M;
 }
