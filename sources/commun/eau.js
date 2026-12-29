@@ -12,7 +12,7 @@ function creerEau(U, leger, obstacles) {
     return { rt, maj(rendu, t, dx, dz) { let s = 0; S.forEach((q, i) => { const a = Math.acos(borne(q.x * dx + q.z * dz, -1, 1)); force[i] = Math.exp(-a * a / (2 * etale * etale)); s += force[i] * force[i]; onde[i].z = (q.w * t + q.p) % (2 * Math.PI); }); s = Math.sqrt(2 / s); for (let i = 0; i < NB; i++) force[i] *= s; quad.material = mat; rendu.setRenderTarget(rt); rendu.render(sc, oeil); } };
   }
   const c1 = carreau(17, 5, 22, .6), c2 = carreau(3.9, 5, 26, .85);
-  Object.assign(U, { car1: { value: c1.rt.texture }, car2: { value: c2.rt.texture }, fondL: { value: 1 }, ileL: { value: Array.from({ length: 9 }, (_, i) => { const o = obstacles[i]; return o ? new THREE.Vector4(o[0], o[1], o[2], 0) : new THREE.Vector4(); }) } });
+  Object.assign(U, { car1: { value: c1.rt.texture }, car2: { value: c2.rt.texture }, fondL: { value: 1 }, finA: { value: null }, finC: { value: null }, finP: { value: new THREE.Vector4() }, ileL: { value: Array.from({ length: 9 }, (_, i) => { const o = obstacles[i]; return o ? new THREE.Vector4(o[0], o[1], o[2], 0) : new THREE.Vector4(); }) } });
 
   // disque à mailles de plus en plus larges, centré sur le bateau
   const R = leger ? 90 : 150, N = leger ? 128 : 224, pos = [], idx = [];
@@ -23,7 +23,7 @@ function creerEau(U, leger, obstacles) {
     side: THREE.DoubleSide, uniforms: U,
     vertexShader: GLSL_VAGUES + `uniform vec2 centre;uniform mat4 reflM;varying vec3 w;varying vec4 r;
     void main(){vec3 p=position;p.xz+=centre;vec2 g;float d=length(position.xz);p.y=vagueF(p.xz,g,1.-smoothstep(mix(120.,90.,large),mix(320.,240.,large),d),1.-smoothstep(300.,1100.,d));w=p;r=reflM*vec4(p.x,niveau,p.z,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: GLSL_CIEL + GLSL_VAGUES + `uniform sampler2D tex,refl,car1,car2,lag0,lag1;uniform float t,vm,reel,fondL;uniform vec4 bateau,lagP0,lagP1,front[3],ileL[9];uniform vec2 avant;varying vec3 w;varying vec4 r;
+    fragmentShader: GLSL_CIEL + GLSL_VAGUES + `uniform sampler2D tex,refl,car1,car2,lag0,lag1,finA,finC;uniform vec4 finP;uniform float t,vm,reel,fondL;uniform vec4 bateau,lagP0,lagP1,front[3],ileL[9];uniform vec2 avant;varying vec3 w;varying vec4 r;
     float b(vec2 p){return texture2D(tex,p).b;}
     vec3 lagon(sampler2D l,vec4 p,vec2 x){vec2 q=(x-p.xy)*p.zw;return p.z>0.&&q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.?texture2D(l,q).rgb:vec3(0.);}   // r : clarté (profondeur), g : récif, b : houle qui casse
     vec4 pentes(vec2 p,float vent){                                  // pente x, z, variance perdue, hauteur
@@ -41,14 +41,16 @@ function creerEau(U, leger, obstacles) {
       vec3 Rf=reflect(-V,N);Rf.y=abs(Rf.y)+sqrt(ru)*.35;Rf=normalize(Rf);vec3 s=ciel(Rf);vec4 m=texture2DProj(refl,r+vec4(n*vec2(.10,.16)*clamp(14./D,.25,1.)*r.w,0.,0.));s=mix(s,m.rgb,m.a);
       s=mix(s,vec3(dot(s,vec3(.33)))*.62,air.g*.8*large)*(1.-.22*ris);
       // sous la surface
-      vec3 Rr=-V-N*.33;Rr.y=min(Rr.y,-.35);Rr=normalize(Rr);vec2 p1=p+Rr.xz*4.;vec3 lg=vec3(0.);float prof=60.;
-      if(reel>.5){vec2 x=p1+(texture2D(tex,p*.021).rg-.5)*7.;lg=max(lagon(lag0,lagP0,x),lagon(lag1,lagP1,x));float c=clamp(lg.x+(b(p*.0113+.2)-.5)*.08*smoothstep(.1,.4,lg.x),0.,1.);prof=c<.3?mix(45.,11.,c/.3):c<.62?mix(11.,4.,(c-.3)/.32):mix(4.,.5,(c-.62)/.38);}
+      vec3 Rr=-V-N*.33;Rr.y=min(Rr.y,-.35);Rr=normalize(Rr);vec2 p1=p+Rr.xz*4.;vec3 lg=vec3(0.),vraie=vec3(0.);float prof=60.,fi=0.;
+      if(reel>.5){vec2 x=p1+(texture2D(tex,p*.021).rg-.5)*7.;lg=max(lagon(lag0,lagP0,x),lagon(lag1,lagP1,x));
+        if(finP.z>0.){vec2 f=(p1+(x-p1)*.35-finP.xy)*finP.z,m=min(f,1.-f);if(m.x>0.&&m.y>0.){vec4 a=texture2D(finA,f);fi=smoothstep(0.,.06,min(m.x,m.y))*a.a;lg=mix(lg,a.rgb,fi);vraie=texture2D(finC,f).rgb;vraie*=vraie;}}   // côte fine : carte à 10 m et couleur vue par satellite
+        float c=clamp(lg.x+(b(p*.0113+.2)-.5)*.08*smoothstep(.1,.4,lg.x),0.,1.);prof=c<.3?mix(45.,11.,c/.3):c<.62?mix(11.,4.,(c-.3)/.32):mix(4.,.5,(c-.62)/.38);}
       else if(fondL>.5)prof=profondeur(p1);
       float route=prof/-Rr.y;vec3 T=exp(-vec3(.40,.070,.046)*(route+prof)),S=mix(vec3(.004,.165,.205),vec3(.002,.066,.125),smoothstep(16.,42.,prof)),so=S;
       if(prof<44.){vec2 f=p+Rr.xz*route;float gr=b(f*.19)*.5+b(f.yx*.071)*.5,co=reel>.5?smoothstep(.36,.62,lg.y)*.9:smoothstep(.55,.66,b(f*.0173+.7)*.55+b(f.yx*.049)*.45)*smoothstep(1.2,2.6,prof);
         vec3 sable=vec3(.80,.71,.53)*(.95+(b(vec2(f.x*.09,f.y*.42))-.5)*.22+(gr-.5)*.3),recif=mix(vec3(.055,.075,.045),vec3(.27,.22,.12),smoothstep(.36,.66,gr));
         float lu=.72;if(D<260.)lu+=filets(f)*exp(-prof*.11-D*.018)*(1.-air.g*large);float om=1.-.5*smoothstep(.2,1.,1.-length((f-bateau.xy+soleil.xz/max(soleil.y,.3)*prof)/3.4));
-        so=mix(sable,recif,co)*lu*om*T+S*(1.-T);}
+        so=mix(sable,recif,co)*lu*om*T+S*(1.-T);if(fi>0.)so=mix(so,vraie*1.15*lu/.72*om*(.93+(gr-.5)*mix(.35,.9,co)),fi*smoothstep(.03,.2,lg.x)*.88);}
       so*=(1.-large*(.34*smoothstep(4.,14.,vent)*smoothstep(10.,40.,prof)+.5*air.g))*(1.-.38*ris);
       float cr=clamp(dot(g,vec2(.4,1.))*1.5+q.w*.05+.12,0.,1.);so+=mix(vec3(.02,.25,.22),vec3(.01,.20,.20),smoothstep(16.,42.,prof))*cr*(pow(max(dot(V,vec3(-soleil.x,.12,-soleil.z)),0.),3.)*.9+.16)*(1.-F)*(1.-.7*air.g*large);   // lumière à travers les crêtes
       vec2 e=p-bateau.xy;float ca=cos(bateau.z),sa=sin(bateau.z);vec2 l=vec2(e.x*ca-e.y*sa,e.x*sa+e.y*ca);so*=1.-.55*exp(-pow(l.x/.75,2.)-pow(l.y/4.6,4.))-.35*bateau.w*exp(-pow((l.x-2.25)/.4,2.)-pow(l.y/2.3,4.));   // ombre des coques

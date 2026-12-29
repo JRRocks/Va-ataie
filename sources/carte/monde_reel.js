@@ -14,6 +14,7 @@ function creerMondeReel(scene, monde, leger) {
   const matiere = vue.adapter(new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }), true);
 
   // ---------- une île : décompression, puis blocs de terrain à finesse variable ----------
+  const fine = typeof TAHITI_FIN === 'undefined' ? null : creerCoteFine(TAHITI_FIN, monde);
   const iles = CARTE.iles.map(d => ({ ...d, etat: 0, r: Math.max(...d.c.map((v, i) => i % 2 ? 0 : Math.hypot(v, d.c[i + 1]))) }));
   const detasser = async t => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   async function charger(I) {
@@ -28,15 +29,45 @@ function creerMondeReel(scene, monde, leger) {
         for (let i = 0; i < f.p.length; i += 2) { const x = (f.p[i] - .5) / 2, z = (f.p[i + 1] - .5) / 2; for (let b = Math.max(0, Math.round(z) - 2); b <= Math.min(h - 1, z + 2); b++) for (let a = Math.max(0, Math.round(x) - 2); a <= Math.min(w - 1, x + 2); a++) if (Math.hypot(a - x, b - z) < 1.75 && H[b * w + a] > -12) { H[b * w + a] = -12; K[b * w + a] = 1; } }   // passe étroite : la terre s'écarte
         I.O = O; I.fw = f.w; I.fh = f.h; I.D = D; I.dw = W; I.lag = new THREE.DataTexture(L, f.w, f.h); I.lag.magFilter = THREE.LinearFilter; I.lag.minFilter = THREE.LinearMipmapLinearFilter; I.lag.generateMipmaps = true; I.lag.anisotropy = 4; I.lag.needsUpdate = true;
       }
+      if (I.n === 'Tahiti' && fine) { await fine.charger(); affiner(I, H, K); }
       I.H = H; I.K = K; I.g = new THREE.Group(); racine.add(I.g); I.blocs = []; I.basse = I.s < 12;
-      for (let bz = 0; bz < h - 1; bz += BLOC) for (let bx = 0; bx < w - 1; bx += BLOC) { let m = -99; for (let z = bz; z <= Math.min(h - 1, bz + BLOC); z++) for (let x = bx; x <= Math.min(w - 1, bx + BLOC); x++) m = Math.max(m, H[z * w + x]); if (m > 0) I.blocs.push({ bx, bz, cx: I.ox + (bx + BLOC / 2) * MAILLE, cz: I.oz + (bz + BLOC / 2) * MAILLE, pas: 0, m: null }); }
+      for (let bz = 0; bz < h - 1; bz += BLOC) for (let bx = 0; bx < w - 1; bx += BLOC) { let m = -99; for (let z = bz; z <= Math.min(h - 1, bz + BLOC); z++) for (let x = bx; x <= Math.min(w - 1, bx + BLOC); x++) m = Math.max(m, H[z * w + x]); if (m > 0) I.blocs.push({ fin: !!I.fin && bordDans(I, bx, bz), bx, bz, cx: I.ox + (bx + BLOC / 2) * MAILLE, cz: I.oz + (bz + BLOC / 2) * MAILLE, pas: 0, m: null }); }
       I.etat = 2; infoT = 0;
     } catch (e) { I.etat = 3; console.error('Île illisible', I.n, e); }
+  }
+  // Île à côte fine : le lagon à 30 m et le relief à 60 m sont mis d'accord avec la côte à 10 m.
+  function affiner(I, H, K) {
+    const o = {}, L = I.lag.image.data, n = new Uint8Array(I.D.length); I.fin = fine;
+    for (let j = 0, k = 0; j < I.fh; j++) for (let i = 0; i < I.fw; i++, k++) { let c = 0, r = 0, e = 0, d = 0, vu = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (fine.lagon(I.ox - 1.5 + 3 * i + a, I.oz - 1.5 + 3 * j + b, o)) { vu++; c += o.c; r += o.r; e += o.e; d += o.o; } if (vu) { L[4 * k] = c / vu * 255; L[4 * k + 1] = r / vu * 255; L[4 * k + 2] = e / vu * 255; I.O[k] = d > vu / 3 ? 1 : 0; } if (I.O[k]) n[(j >> 3) * I.dw + (i >> 3)] = 1; }
+    I.D = n; I.lag.needsUpdate = true;
+    for (let j = 0, k = 0; j < I.h; j++) for (let i = 0; i < I.w; i++, k++) { const s = fine.bord(I.ox + i * MAILLE, I.oz + j * MAILLE); if (s == null) continue; if (s < 0) { if (H[k] > 0) K[k] = 1; H[k] = Math.min(H[k], Math.max(-30, s * 4 - 2)); } else if (H[k] <= 0) { H[k] = 8; K[k] = K[k] < 3 ? 3 : K[k]; } }
+  }
+  const bordDans = (I, bx, bz) => { for (let z = 0; z <= BLOC; z++) for (let x = 0; x <= BLOC; x++) { const s = fine.bord(I.ox + (bx + x) * MAILLE, I.oz + (bz + z) * MAILLE); if (s != null && s > -7 && s < 12) return true; } return false; };
+  // Hauteur du sol en unités, d'accord avec la côte fine. Le relief d'origine est relevé à 8 m au bord de l'eau pour se voir au 1/10 : ici la plage part de zéro.
+  function sol(I, x, z) {
+    const u = (x - I.ox) / MAILLE, v = (z - I.oz) / MAILLE, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, p = (a, b) => Math.max(8, haut(I, a, b)), s = I.fin.bord(x, z), h = ((p(i, j) * (1 - f) + p(i + 1, j) * f) * (1 - g) + (p(i, j + 1) * (1 - f) + p(i + 1, j + 1) * f) * g) / 10, r = h < 1.2 ? .22 + (h - .8) * 2.45 : h;
+    if (s == null) return haut(I, i, j) > 0 ? r : -3; if (s < 0) return Math.max(-3, s * .22); return Math.min(.09 * s, .2) * (1 - doux(2.5, 9, s)) + r * doux(2.5, 9, s);
+  }
+  // Bloc de côte : carrés de 48 unités, au pas de 10 m au bord de l'eau, 20 m juste derrière, 60 m à l'intérieur.
+  const teinteSol = {};
+  function maillageFin(I, b) {
+    const P = [], No = [], C = [], T = [], X = [], L = 48; for (let sv = 0; sv < 6; sv++) for (let su = 0; su < 6; su++) {
+      const x0 = I.ox + b.bx * MAILLE + su * L, z0 = I.oz + b.bz * MAILLE + sv * L; let mn = 99, mx = -99, nul = 0; for (let z = 0; z <= L; z += 4) for (let x = 0; x <= L; x += 4) { const s = I.fin.bord(x0 + x, z0 + z); if (s == null) nul++; else { mn = Math.min(mn, Math.abs(s)); mx = Math.max(mx, s); } }
+      if (mx < -5 && (!nul || haut(I, b.bx + su * 8 + 4, b.bz + sv * 8 + 4) <= 0)) continue; const p = mn < 5 ? 1 : mn < 30 ? 2 : 6, n = L / p, M = n + 3, o = P.length / 3;
+      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+        const jupe = i === 0 || j === 0 || i === M - 1 || j === M - 1, x = x0 + borne(i - 1, 0, n) * p, z = z0 + borne(j - 1, 0, n) * p, h = sol(I, x, z), dx = (sol(I, x + p, z) - sol(I, x - p, z)) / 2 / p, dz = (sol(I, x, z + p) - sol(I, x, z - p)) / 2 / p, l = Math.hypot(dx, 1, dz), s = I.fin.bord(x, z), gx = Math.round((x - I.ox) / MAILLE), gz = Math.round((z - I.oz) / MAILLE);
+        P.push(x, h - (jupe ? .4 + p * .5 : 0), z); No.push(-dx / l, 1 / l, -dz / l); T.push(x / 37, z / 37); let c = gx >= 0 && gz >= 0 && gx < I.w && gz < I.h ? I.K[gz * I.w + gx] : 3; if (c < 3) c = 3; tmp.copy(PAL[c]); const v = hasard(Math.round(x), Math.round(z)); if (c > 3 && c < 8) { tmp.lerp(OMBRE, borne((1 - 1 / l) * 1.3, 0, .55)); }
+        tmp.multiplyScalar(.86 + v * .26); if (s != null && I.fin.couleur(x, z, teinteSol)) { const q = teinteSol, k = .9 * (1 - doux(12, 42, s)), w = 1.45 * (s < 1.2 ? .72 : 1), ton = v => v / (1 + v * .75); tmp.r += (ton(q.r * w + .035) - tmp.r) * k; tmp.g += (ton(q.g * w + .045) - tmp.g) * k; tmp.b += (ton(q.b * w + .022) - tmp.b) * k; } C.push(tmp.r, tmp.g, tmp.b);
+        if (i < M - 1 && j < M - 1) { const a = o + j * M + i; X.push(a, a + M, a + 1, a + 1, a + M, a + M + 1); }
+      }
+    }
+    const g = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', P, 3], ['normal', No, 3], ['color', C, 3], ['uv', T, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.setIndex(X); return g;
   }
   function liberer(I) { for (const b of I.blocs) b.m?.geometry.dispose(); racine.remove(I.g); I.lag?.dispose(); I.H = I.K = I.O = I.D = I.lag = I.g = I.blocs = null; I.etat = 0; }
   const haut = (I, x, z) => x < 0 || z < 0 || x >= I.w || z >= I.h ? -30 : I.H[z * I.w + x];
   const hautPas = (I, x, z, p) => { if (p === 1 || !I.basse) return haut(I, x, z); let m = -99; const r = p >> 1; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) m = Math.max(m, haut(I, x + a, z + b)); return m; };
   function maillage(I, b, p) {
+    if (p < 1) { const g = maillageFin(I, b); if (b.m) { b.m.geometry.dispose(); b.m.geometry = g; } else { b.m = new THREE.Mesh(g, matiere); I.g.add(b.m); } b.pas = p; return; }
     const n = BLOC / p, N = n + 3, P = new Float32Array(N * N * 3), No = new Float32Array(N * N * 3), C = new Float32Array(N * N * 3), T = new Float32Array(N * N * 2), X = new Uint16Array((N - 1) * (N - 1) * 6); let q = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {        // rangée de bord rabattue vers le bas : cache les raccords
       const jupe = i === 0 || j === 0 || i === N - 1 || j === N - 1, x = b.bx + borne(i - 1, 0, n) * p, z = b.bz + borne(j - 1, 0, n) * p, a = (j * N + i), h = hautPas(I, x, z, p), dx = (haut(I, x + p, z) - haut(I, x - p, z)) / 20 / p / MAILLE, dz = (haut(I, x, z + p) - haut(I, x, z - p)) / 20 / p / MAILLE, l = Math.hypot(dx, 1, dz);
@@ -49,11 +80,11 @@ function creerMondeReel(scene, monde, leger) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(No, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setIndex(new THREE.BufferAttribute(X, 1));
     if (b.m) { b.m.geometry.dispose(); b.m.geometry = g; } else { b.m = new THREE.Mesh(g, matiere); I.g.add(b.m); } b.pas = p;
   }
-  const SEUILS = leger ? [240, 650, 1700] : [380, 1000, 2400], pasPour = (d, basse) => d < SEUILS[0] ? 1 : d < SEUILS[1] ? 2 : d < SEUILS[2] || basse ? 4 : 8;
+  const FIN = leger ? 60 : 160, SEUILS = leger ? [240, 650, 1700] : [380, 1000, 2400], pasPour = (d, basse) => d < SEUILS[0] ? 1 : d < SEUILS[1] ? 2 : d < SEUILS[2] || basse ? 4 : 8;
   function finesse(budget) {
     for (const I of iles) if (I.etat === 2 && I.g.visible) for (const b of I.blocs) {
-      const d = Math.max(0, Math.hypot(I.x + b.cx - G.x, I.z + b.cz - G.z) - BLOC * MAILLE * .7), p = pasPour(d, I.basse); if (p === b.pas) continue;
-      if (b.pas && p > b.pas && pasPour(d * .85, I.basse) === b.pas) continue;      // petite marge : pas de va-et-vient
+      const d = Math.max(0, Math.hypot(I.x + b.cx - G.x, I.z + b.cz - G.z) - BLOC * MAILLE * .7), p = b.fin && d < FIN * (b.pas === .5 ? 1.3 : 1) ? .5 : pasPour(d, I.basse); if (p === b.pas) continue;
+      if (b.pas >= 1 && p > b.pas && pasPour(d * .85, I.basse) === b.pas) continue;      // petite marge : pas de va-et-vient
       maillage(I, b, p); if (--budget <= 0) return;
     }
   }
@@ -68,10 +99,11 @@ function creerMondeReel(scene, monde, leger) {
     ancre.x = G.x; ancre.z = G.z; let np = 0, na = 0, nm = 0; const nf = [0, 0, 0], V0 = proches.filter(I => I.etat === 2 && I.cote < 800);
     for (const C of [1.2, 3.6]) for (const I of V0) for (const [ax, az, r2] of autour) {
       if (C > 2 && r2 < autour.length / 28.3) continue; const gx = Math.round(G.x / C), gz = Math.round(G.z / C);
-      const X = gx + ax, Z = gz + az, v = hasard(X * 3 + 1, Z), u = hasard(X, Z * 5 + 2), x = (X + u * .8 - .4) * C, z = (Z + v * .8 - .4) * C, a = (x - I.x - I.ox) / MAILLE, b = (z - I.z - I.oz) / MAILLE, i = Math.floor(a), j = Math.floor(b); if (i < 1 || j < 1 || i >= I.w - 2 || j >= I.h - 2) continue; const c = I.K[Math.round(b) * I.w + Math.round(a)]; if (c < 3 || c === 9) continue;
-      const f = a - i, g = b - j, h = (haut(I, i, j) * (1 - f) + haut(I, i + 1, j) * f) * (1 - g) + (haut(I, i, j + 1) * (1 - f) + haut(I, i + 1, j + 1) * f) * g; if (h < 2) continue;
+      const X = gx + ax, Z = gz + az, v = hasard(X * 3 + 1, Z), u = hasard(X, Z * 5 + 2), x = (X + u * .8 - .4) * C, z = (Z + v * .8 - .4) * C, a = (x - I.x - I.ox) / MAILLE, b = (z - I.z - I.oz) / MAILLE, i = Math.floor(a), j = Math.floor(b); if (i < 1 || j < 1 || i >= I.w - 2 || j >= I.h - 2) continue; let c = I.K[Math.round(b) * I.w + Math.round(a)]; const bd = I.fin ? I.fin.bord(x - I.x, z - I.z) : null; if (bd != null) { if (bd < 1.6) continue; if (c < 4) c = 4; if (I.fin.couleur(x - I.x, z - I.z, teinteSol)) { const q = teinteSol, cl = q.r + q.g + q.b; c = cl > .75 ? 9 : q.g > q.r * 1.5 && cl < .3 ? bd < 6 ? 7 : 6 : cl > .3 ? 8 : 4; } }   // d'après la couleur : arbres, maisons, sol nu
+      if (c < 3 || c === 9) continue;
+      const f = a - i, g = b - j, h = (haut(I, i, j) * (1 - f) + haut(I, i + 1, j) * f) * (1 - g) + (haut(I, i, j + 1) * (1 - f) + haut(I, i + 1, j + 1) * f) * g; if (h < 2 && bd == null) continue;
       const w = hasard(X + 7, Z * 3), quoi = c === 8 ? (w < .10 ? 2 : w < .16 ? 0 : w < .24 ? 1 : -1) : c === 7 ? (w < .3 ? 0 : w < .5 ? 1 : -1) : c === 3 ? (w < .12 ? 0 : -1) : c === 6 ? (w < .8 ? 1 : w < .84 && h < 60 ? 0 : -1) : c === 5 ? (w < .4 ? 1 : -1) : w < .08 ? 0 : w < .2 ? 1 : -1; if (quoi < 0) continue;
-      const s = .1 * (.75 + u * .6); V.set(x - G.x, h / 10 - .06, z - G.z); Q.setFromAxisAngle(HAUT, u * 40);
+      const s = .1 * (.75 + u * .6); V.set(x - G.x, (I.fin ? sol(I, x - I.x, z - I.z) : h / 10) - .06, z - G.z); Q.setFromAxisAngle(HAUT, u * 40);
       if (quoi === 0 && np < NP) { M.compose(V, Q, E.set(s * 1.6, s * 1.6, s * 1.6)); troncs.setMatrixAt(np, M); palmes.setMatrixAt(np++, M); }
       else if (quoi === 1 && na < NA) { M.compose(V, Q, E.set(s * 2.6, s * (2 + v), s * 2.6)); arbres.setMatrixAt(na, M); arbres.setColorAt(na++, tmp.copy(PAL[c > 6 ? 6 : c]).multiplyScalar(.65 + u * .5)); }
       else if (quoi === 2 && nm < NM) { V.y += .07; M.compose(V, Q.setFromAxisAngle(HAUT, Math.round(u * 4) * .4), E.set(.1, .1, .1)); const t = h < 14 ? (v < .5 ? 2 : v < .7 ? 0 : 1) : v < .4 ? 0 : v < .7 ? 1 : 2; fares[t].setMatrixAt(nf[t]++, M); nm++; }
@@ -83,9 +115,9 @@ function creerMondeReel(scene, monde, leger) {
   function planter() {
     ancre.x = G.x; ancre.z = G.z; let np = 0, na = 0, nm = 0; const nf = [0, 0, 0], gx = Math.round(G.x / MAILLE), gz = Math.round(G.z / MAILLE);
     for (const I of proches.filter(I => I.etat === 2 && I.cote < 700)) for (const [ax, az] of autour) {
-      const x = gx + ax - Math.round((I.x + I.ox) / MAILLE), z = gz + az - Math.round((I.z + I.oz) / MAILLE); if (x < 1 || z < 1 || x >= I.w - 1 || z >= I.h - 1) continue; const i = z * I.w + x, c = I.K[i]; if (c < 3 || c === 9 || I.H[i] < 5) continue;
+      const x = gx + ax - Math.round((I.x + I.ox) / MAILLE), z = gz + az - Math.round((I.z + I.oz) / MAILLE); if (x < 1 || z < 1 || x >= I.w - 1 || z >= I.h - 1) continue; const i = z * I.w + x, c = I.K[i]; if (c < 3 || c === 9 || I.H[i] < 5 || I.fin && (I.fin.bord(I.ox + x * MAILLE, I.oz + z * MAILLE) ?? 9) < 3) continue;
       const v = hasard(x * 3 + I.w, z), u = hasard(x, z * 5 + I.h), quoi = c === 8 ? (v < .3 ? 2 : v < .42 ? 0 : -1) : c === 7 ? (v < .3 ? 0 : v < .42 ? 1 : -1) : c === 3 ? (v < .1 ? 0 : -1) : c === 6 ? (v < .55 ? 1 : v < .57 && I.H[i] < 60 ? 0 : -1) : c === 5 ? (v < .2 ? 1 : -1) : v < .04 ? 0 : -1; if (quoi < 0) continue;
-      const s = .75 + u * .6; V.set(I.x + I.ox + (x + u * .7 - .35) * MAILLE - G.x, I.H[i] / 10 - .25, I.z + I.oz + (z + v * .7 - .35) * MAILLE - G.z); Q.setFromAxisAngle(HAUT, u * 40);
+      const s = .75 + u * .6; V.set(I.x + I.ox + (x + u * .7 - .35) * MAILLE - G.x, (I.fin ? sol(I, I.ox + x * MAILLE, I.oz + z * MAILLE) : I.H[i] / 10) - .25, I.z + I.oz + (z + v * .7 - .35) * MAILLE - G.z); Q.setFromAxisAngle(HAUT, u * 40);
       if (quoi === 0 && np < NP0) { M.compose(V, Q, E.set(s, s, s)); troncs.setMatrixAt(np, M); palmes.setMatrixAt(np++, M); }
       else if (quoi === 1 && na < NA0) { M.compose(V, Q, E.set(s * 1.1, s * (.8 + v * .5), s * 1.1)); arbres.setMatrixAt(na, M); arbres.setColorAt(na++, tmp.copy(PAL[c === 7 ? 6 : c]).multiplyScalar(.65 + u * .5)); }
       else if (quoi === 2 && nm < NM) { V.y += .35; M.compose(V, Q.setFromAxisAngle(HAUT, Math.round(u * 4) * .4), E.set(1, 1, 1)); const t = I.H[i] < 14 ? (v < .16 ? 2 : v < .24 ? 0 : 1) : v < .14 ? 0 : v < .24 ? 1 : 2; fares[t].setMatrixAt(nf[t]++, M); nm++; }     // pilotis plus fréquents au bord de l'eau
@@ -106,7 +138,8 @@ function creerMondeReel(scene, monde, leger) {
   }
   function lire(x, z) {                                             // hauteur interpolée (m), pente et classe à une position de la carte
     let r = { h: -3, dx: 0, dz: 0, c: 0 };
-    for (const I of proches) { if (I.etat !== 2) continue; const u = (x - I.x - I.ox) / MAILLE, v = (z - I.z - I.oz) / MAILLE, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= I.w - 1 || j >= I.h - 1) continue; const a = haut(I, i, j), b = haut(I, i + 1, j), c = haut(I, i, j + 1), d = haut(I, i + 1, j + 1), f = u - i, g = v - j, h = (a * (1 - f) * (1 - g) + b * f * (1 - g) + c * (1 - f) * g + d * f * g) / 10; if (h > r.h || !r.c) r = { h: Math.max(h, r.h), dx: (b - a) * (1 - g) + (d - c) * g, dz: (c - a) * (1 - f) + (d - b) * f, c: I.K[Math.round(v) * I.w + Math.round(u)] || r.c }; }
+    for (const I of proches) { if (I.etat !== 2) continue; const s = I.fin ? I.fin.bord(x - I.x, z - I.z) : null; if (s != null && s < 6) { const X = x - I.x, Z = z - I.z, b = (a, c) => I.fin.bord(X + a, Z + c) ?? s; r = { h: sol(I, X, Z), dx: b(1.5, 0) - b(-1.5, 0), dz: b(0, 1.5) - b(0, -1.5), c: s > 0 ? 3 : r.c }; continue; }   // au bord de l'eau : côte fine
+      const u = (x - I.x - I.ox) / MAILLE, v = (z - I.z - I.oz) / MAILLE, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= I.w - 1 || j >= I.h - 1) continue; const a = haut(I, i, j), b = haut(I, i + 1, j), c = haut(I, i, j + 1), d = haut(I, i + 1, j + 1), f = u - i, g = v - j, h = (a * (1 - f) * (1 - g) + b * f * (1 - g) + c * (1 - f) * g + d * f * g) / 10; if (h > r.h || !r.c) r = { h: Math.max(h, r.h), dx: (b - a) * (1 - g) + (d - c) * g, dz: (c - a) * (1 - f) + (d - b) * f, c: I.K[Math.round(v) * I.w + Math.round(u)] || r.c }; }
     return r;
   }
   function ecart() {                                                // distance (m) du récif le plus proche, par cases de 24 m : l'avance rapide s'arrête à son approche
@@ -129,8 +162,8 @@ function creerMondeReel(scene, monde, leger) {
     } return r;
   }
   function recif(x, z) {                                            // part de récif sous un point (0 à 1) et direction de l'eau libre
-    for (const I of proches) { if (!I.O) continue; const u = (x - I.x - I.ox + 3) / 3 - .5, v = (z - I.z - I.oz + 3) / 3 - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= I.fw - 1 || j >= I.fh - 1) continue;
-      const o = (a, b) => a < 0 || b < 0 || a >= I.fw || b >= I.fh ? 0 : I.O[b * I.fw + a] ? 1 : 0, f = u - i, g = v - j, t = (o(i, j) * (1 - f) + o(i + 1, j) * f) * (1 - g) + (o(i, j + 1) * (1 - f) + o(i + 1, j + 1) * f) * g; if (t < .5) continue;
+    for (const I of proches) { if (!I.O) continue; const F = I.fin, u = F ? x - I.x - F.x : (x - I.x - I.ox + 3) / 3 - .5, v = F ? z - I.z - F.z : (z - I.z - I.oz + 3) / 3 - .5, i = Math.floor(u), j = Math.floor(v); if (!F && (i < 0 || j < 0 || i >= I.fw - 1 || j >= I.fh - 1)) continue;
+      const o = F ? (a, b) => F.dur(a, b) : (a, b) => a < 0 || b < 0 || a >= I.fw || b >= I.fh ? 0 : I.O[b * I.fw + a] ? 1 : 0, f = u - i, g = v - j, t = (o(i, j) * (1 - f) + o(i + 1, j) * f) * (1 - g) + (o(i, j + 1) * (1 - f) + o(i + 1, j + 1) * f) * g; if (t < .5) continue;
       for (const n of [2, 5, 12]) { let nx = 0, nz = 0; for (let b = -n; b <= n + 1; b++) for (let a = -n; a <= n + 1; a++) if (o(i + a, j + b)) { nx -= a - f; nz -= b - g; } const l = Math.hypot(nx, nz); if (l > n * .6) return { t, nx: nx / l, nz: nz / l }; } return { t, nx: 0, nz: 0 }; }
     return null;
   }
@@ -142,7 +175,7 @@ function creerMondeReel(scene, monde, leger) {
   }
   return {
     G, dec, iles, lire, recif, charger, racine, vue, approche, terreProche, set lent(v) { lent = v; }, get ecueil() { return ecueil; }, get k() { return k; }, get actif() { return actif; }, get proches() { return proches; },
-    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; if (!oui) vue.repos(); monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; vue.saut = true; mesurer(); infoT = 0; } else for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); },
+    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; if (!oui) vue.repos(); monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; vue.saut = true; mesurer(); infoT = 0; } else { fine?.cacher(); for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); } },
     pas(s, dt) {                                                    // après chaque pas de la physique
       if (!actif) return; G.x += (s.x - px) * k; G.z += (s.z - pz) * k; const fx = Math.sin(s.cap), fz = -Math.cos(s.cap), e = 1 / vue.e;   // e : unités de la carte pour 1 m dessiné
       const touche = (nx, nz, p, sur) => { const w = s.vx * nx + s.vz * nz; s.x += nx * p; s.z += nz * p; G.x += nx * p * e; G.z += nz * p * e; if (w < 0) { s.vx -= w * nx; s.vz -= w * nz; } s.vx *= 1 - dt; s.vz *= 1 - dt; if (degage.t <= 0) degager(s, nx, nz); degage.t = 3.5; degage.x = nx; degage.z = nz; degage.sur = sur; };
@@ -173,6 +206,7 @@ function creerMondeReel(scene, monde, leger) {
       if (n) { if (vue.d.d < 330 && Math.hypot(G.x - ancre.x, G.z - ancre.z) > 12 && proches[0].etat === 2) planterVrai(); vegetation.visible = vue.d.d < 350 && ancre.x < 1e8; }
       else { vegetation.visible = true; if (Math.hypot(G.x - ancre.x, G.z - ancre.z) > 40 && (cote < 700 || ancre.x > 1e8 || arbres.count)) { if (proches[0].etat === 2 || cote > 700) planter(); } } vegetation.position.set(ancre.x > 1e8 ? 0 : ancre.x - G.x, 0, ancre.z > 1e8 ? 0 : ancre.z - G.z);
       (proches.lag || []).slice(0, 2).forEach((I, i) => { const p = monde.U['lagP' + i].value; p.x = s.x + vue.x + (I.x + I.ox - MAILLE / 2 - G.x) * S; p.y = s.z + vue.z + (I.z + I.oz - MAILLE / 2 - G.z) * S; p.z = 1 / (I.w * MAILLE * S); p.w = 1 / (I.h * MAILLE * S); });
+      { const I = iles[0]; if (fine?.pret && I.etat === 2 && I.cote < 700) { fine.fenetre(G.x - I.x, G.z - I.z); fine.placer(s.x + vue.x + (I.x - G.x) * S, s.z + vue.z + (I.z - G.z) * S, S); } else fine?.cacher(); }
       finesse(leger ? 1 : 3);
     },
     texte() {
