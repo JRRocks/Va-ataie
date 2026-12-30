@@ -16,7 +16,7 @@ function creerCiel(scene, monde, leger, sol, amb) {
       float as=dot(v,astre);float D=smoothstep(mix(.99966,.99984,smoothstep(.05,.3,astre.y)),mix(.99973,.99989,smoothstep(.05,.3,astre.y)),as);
       vec3 cd=mix(vec3(1.,.90,.70)*4.,vec3(1.9,.62,.10),1.-smoothstep(.0,.22,astre.y));cd=mix(cd,vec3(.05,1.5,.45),vert*smoothstep(.0,.006,v.y-astre.y-.012));c=mix(c,cd,D*step(-.0015,y));
       if(y>.0){vec2 p=v.xz/(y+.10);vec3 dl=lune.y>.05&&astre.y<.0?lune:astre;float ag=acos(clamp(dot(v,dl),-1.,1.))*57.296,fort=dl==astre?1.:.34*phase;
-        if(cirrus>.01){vec2 q=(p+derC)*mat2(.86,.5,-.5,.86);q.y+=(n(q*.05)-.5)*.8;float f=n(vec2(q.x*.11,q.y*.9))*.55+n(vec2(q.x*.31+.4,q.y*2.3))*.45;float o=cirrus*smoothstep(.50,.86,f+.22*(n(q*.045+.3)-.5))*smoothstep(.42,.66,n(q*.05+.7));c=mix(c,clair*.98,o*bas*.9);}
+        if(cirrus>.01){vec2 q=(p+derC)*mat2(.86,.5,-.5,.86);q.y+=(n(q*.05)-.5)*.8;float f=n(vec2(q.x*.11,q.y*.9))*.55+n(vec2(q.x*.31+.4,q.y*2.3))*.45;float o=cirrus*smoothstep(mix(.50,.46,cirrus),mix(.86,.72,cirrus),f+.22*(n(q*.045+.3)-.5))*smoothstep(.42,.66,n(q*.05+.7));c=mix(c,clair*.98,o*bas*.9);}
         if(event.z>.01){float da=atan(sin(atan(v.x,-v.z)-event.x),cos(atan(v.x,-v.z)-event.x));float a=atan(y+.03,da),r=length(vec2(da,y));float f=n(vec2(a*.42,r*.05+.1))*.6+n(vec2(a*1.1,r*.12))*.4;c=mix(c,clair*.95,event.z*smoothstep(.45,.75,f)*smoothstep(1.9,.2,r)*smoothstep(.0,.05,y)*.8);}
         if(voile>.01){c=mix(c,mix(clair,vec3(dot(c,vec3(.33)))*1.3,.5)*.82,voile*.42*bas);
           float h=(ag-21.6)/1.5;vec3 hc=arc(h*.55+.25);float hi=exp(-pow(max(-h,0.)*2.6,2.))*exp(-max(h,0.)*.75);c+=voile*fort*hi*mix(vec3(1.),hc*1.5,.55)*.34*clair*bas;c*=1.-.10*voile*smoothstep(21.5,19.5,ag)*smoothstep(8.,18.,ag);
@@ -41,7 +41,7 @@ function creerCiel(scene, monde, leger, sol, amb) {
       vec3 N=normalize(vec3(q*.8+(n-.5)*1.1,sqrt(max(1.-r*r,.02))));vec3 S=(viewMatrix*vec4(soleil,0.)).xyz;float l=dot(N,S)*.5+.5;
       float k=smoothstep(.14,1.12,l*.60+pow(h,.7)*.52-(n-.5)*.62);vec3 co=mix(ombre*(1.-.72*C.y*(1.-.55*h)),clair*(1.-.42*C.y),k*(1.-.35*C.y));
       co=mix(co,vec3(.22,.80,.68)*dot(clair,vec3(.36)),C.x*(1.-smoothstep(.12,.72,h))*.95);
-      vec3 V=normalize(vd);float g=pow(max(dot(V,soleil),0.),24.);co+=clair*g*(1.-o)*1.4;co+=vec3(.75,.80,1.)*max(C.w,0.)*(1.3-.5*r);
+      vec3 V=normalize(vd);float g=pow(max(dot(V,soleil),0.),24.);co+=clair*g*(1.-o)*mix(.22,1.1,smoothstep(.55,1.,h));co+=vec3(.75,.80,1.)*max(C.w,0.)*(1.3-.5*r);
       co=mix(co,ciel(normalize(vec3(V.x,max(V.y,.01),V.z))),1.-exp(-pow(dist/6800.,1.5)));gl_FragColor=vec4(co,o);${FIN}}` })));
   nuages.renderOrder = 5;
   const h1 = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -53,6 +53,16 @@ function creerCiel(scene, monde, leger, sol, amb) {
   const bloc = (m, x, z, l, base, haut, al, ver, noir, gr, ec = 0) => { const co = Math.cos(gr * 6), si = Math.sin(gr * 6); m.forEach((p, i) => poser(x + (p[0] * co - p[2] * si) * l, base + p[1] * haut + p[3] * l * .32, z + (p[0] * si + p[2] * co) * l, p[3] * l, .86, base, haut + l * .3, al, ver, noir, gr + i * .137, ec * (.15 + .85 * h1(i, 77) ** 2))); };
   const vert = [];                                                   // îles à lagon proches
   const lagonDessous = (x, z) => { let v = 0; for (const I of vert) v = Math.max(v, 1 - doux(I.r * .75, I.r * 1.15, Math.hypot(x - I.x, z - I.z))); return v * U.jour.value * doux(.25, .55, W.astre.value.y); };
+  // Contour des nuages vu autour du Soleil, par secteur : r = où le bord s'arrête (en 0,9 rad), g = creux du bord, d'où sort un rayon.
+  const NR = 128, bordT = new THREE.DataTexture(new Uint8Array(NR * 4), NR, 1), bord = new Float32Array(NR); bordT.wrapS = THREE.RepeatWrapping; bordT.magFilter = bordT.minFilter = THREE.LinearFilter;
+  function contour(P) {
+    const S = W.astre.value, h = Math.hypot(S.x, S.z) + 1e-6, ex = -S.z / h, ez = S.x / h, l = []; bord.fill(0);
+    const F = [-ez * S.y, ez * S.x - ex * S.z, ex * S.y];
+    for (let i = 0; i < nb; i++) { const q = L[i]; if (q[7] < .4) continue; const a = q[0] - P.x, b = q[1] - 3, c = q[2] - P.z, d = Math.hypot(a, b, c), k = (a * S.x + b * S.y + c * S.z) / d; if (k < .75) continue; const R = q[3] * .72 / d, r = Math.acos(Math.min(1, k)); l.push([r - R, r, R, Math.atan2(a * ex + c * ez, -(a * F[0] + b * F[1] + c * F[2]))]); }
+    l.sort((a, b) => a[0] - b[0]);
+    for (const [pres, r, R, p] of l) for (let j = 0; j < NR; j++) { const t = ang((j + .5) / NR * 2 * Math.PI - Math.PI - p), s = r * Math.sin(t); if (Math.abs(s) > R) continue; const w = Math.sqrt(R * R - s * s), m = r * Math.cos(t); if (m + w > bord[j] && m - w < bord[j] + .03) bord[j] = m + w; }
+    const D = bordT.image.data; for (let j = 0; j < NR; j++) { let m = 0; for (let k = -9; k <= 9; k++) m += bord[(j + k + NR) % NR] / 19; D[j * 4] = borne(bord[j] / .9 * 255, 0, 255); D[j * 4 + 1] = 255 * doux(-.10, .16, (m - bord[j]) / (m + .02)); } bordT.needsUpdate = true;
+  }
   let couvreSoleil = 0;
   function remplir(P) {
     nb = 0; const p = M.p, { x: dx, z: dz } = M.dir, S = W.astre.value, jourIle = doux(10, 13, M.heure) * (1 - doux(16, 18.3, M.heure)); couvreSoleil = 0; const V = [];
@@ -61,6 +71,9 @@ function creerCiel(scene, monde, leger, sol, amb) {
       const k = Math.sqrt(borne(c.i * 1.1, 0, 1)), H = c.haut * mel(.35, 1, doux(0, .3, c.age / c.vie)), m = TOUR[c.graine % 4], noir = c.type === 'virga' ? .35 : c.force > 4 ? .95 : .6, g = (c.graine % 997) / 997; bloc(m, c.x, c.z, c.R * 1.55, c.base, H, k, 0, noir, g, c.eclair * (.5 + .5 * Math.sin(M.t * 60))); cache(c.x, c.base + H * .4, c.z, c.R); V.push([c.x, c.z, c.R * 1.25, .95 * k]);
       if (c.orage) { const n = leger ? 18 : 30, e = doux(.15, .4, c.age / c.vie) * k; for (let i = 0; i < n; i++) { const a = h1(i, 21) * 6.283, d = Math.sqrt(h1(i, 22)) * c.R * 2.3 * e; poser(c.x + Math.cos(a) * d + c.R * .9 * e, c.base + H * (1.0 + .05 * h1(i, 23)), c.z + Math.sin(a) * d, c.R * (.5 + .3 * h1(i, 24)), .30, c.base + H * .80, H * .3, e * .9, 0, .05, h1(i, 25), c.eclair * .3); } }
       if (c.force > 4) { const n = 17; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * 2.3, q = c.R * 1.22, X = dx * Math.cos(a) - dz * Math.sin(a), Z = dz * Math.cos(a) + dx * Math.sin(a); poser(c.x + X * q, 118 + 10 * Math.sin(i * 2.2), c.z + Z * q, c.R * .34, .26, 84, 90, k * .92 * Math.cos(a * .75), 0, 1.15, h1(i, 31), -1); } }   // rouleau sombre au-dessus du front
+    }
+    if (M.tenu?.soleil && S.y > .1) {                                // fiche « rayons » : un nuage tenu devant le Soleil
+      const b = 235, k = (b + 75) / S.y, x = P.x + S.x * k, z = P.z + S.z * k, n = Math.hypot(S.x, S.z), ux = -S.z / n, uz = S.x / n; [[-.95, 1], [0, 2], [.9, 3]].forEach(([d, i]) => bloc(CUM[i].m, x + ux * d * 170, z + uz * d * 170, 150 - 35 * Math.abs(d), b, 135 - 40 * Math.abs(d), 1, 0, .5, h1(i, 51))); cache(x, b + 75, z, 150); V.push([x, z, 190, .8]);
     }
     const SX = M.saut.x, SZ = M.saut.z, Q = { x: P.x - SX, z: P.z - SZ };
     CUM.forEach((c, i) => {
@@ -73,6 +86,9 @@ function creerCiel(scene, monde, leger, sol, amb) {
       if (I.haute) {                                                 // nuage accroché : naît au vent, disparaît sous le vent, reste en place
         const n = leger ? 20 : 34, force = mel(.25, 1, Math.max(jourIle, .55 * U.jour.value)) * borne(M.U / 4, .3, 1) * (1 - .6 * p.gris), b0 = I.H * .66; for (let i = 0; i < n; i++) { const u = (h1(i, 5) + M.t * M.U * .28 / r) % 1, a = mel(-.42, .40, u) * r, b = (h1(i, 6) - .5) * .75 * r, y = b0 + (12 + 46 * h1(i, 7)) * Math.sin(Math.PI * Math.min(1, u * 1.15)) + (1 - Math.abs(b) / r * 2) * I.H * .16; poser(I.x + dx * a - dz * b, y, I.z + dz * a + dx * b, r * (.12 + .07 * h1(i, 8)), .62, b0 - 12, 120, .9 * force * Math.sin(Math.PI * u) ** .6, 0, .16, h1(i, 9), 0); }
         const le = Math.max(M.lent || 0, .85 * doux(8.3, 10, M.U) * (1 - p.gris) * (1 - p.strato)); if (le > .02) [[.7, 1.42, 1], [.7, 1.66, .72], [1.75, 1.40, .8], [2.8, 1.38, .6]].forEach((q, i) => { for (let j = -1; j <= 1; j++) { const a = (q[0] + Math.abs(j) * .12) * r, b = j * r * .26 * q[2], y = I.H * q[1] - Math.abs(j) * 5; poser(I.x + dx * a - dz * b, y, I.z + dz * a + dx * b, r * .52 * q[2], .15, y - 60, 90, le * .85, 0, .1, i * .31 + j * .05, -1); } });
+      }
+      const si = I.haute ? Math.max(M.tenu?.sillage || 0, .7 * p.strato) * doux(2, 4, M.U) : 0; if (si > .02) for (const T of M.tourbillons(I)) for (let i = 0; i < 12; i++) {   // nuages bas enroulés dans les tourbillons du sillage
+        if (T.f < .05) break; const q = .22 + .06 * (i >> 1), g = (i & 1) * Math.PI + T.e * (q * 5 - M.t * 1.1 * M.U / r), a = T.a + Math.cos(g) * q * r, b = T.b + Math.sin(g) * q * r; bloc(PETIT.slice(0, leger ? 4 : 6), I.x + dx * a - dz * b, I.z + dz * a + dx * b, r * (.10 + .05 * h1(i, 14)), 228, 42, si * T.f * .9, 0, .06, h1(i, 15));
       }
       const ile = jourIle * p.brise * (I.haute ? doux(2, 4.5, M.U) * (1 - doux(8.5, 11, M.U)) : I.r > 200 ? .95 : 0) * (1 - Math.max(p.gris, p.strato)); if (ile < .02) continue;
       if (!I.haute) { const v = lagonDessous(I.x, I.z); bloc(TOUR[0].slice(0, 22), I.x + dx * r * .15, I.z + dz * r * .15, r * .52, 240, 130, ile, v, .08, .3); }
@@ -102,14 +118,14 @@ function creerCiel(scene, monde, leger, sol, amb) {
     fragmentShader: 'uniform sampler2D tex;uniform float t,i;uniform vec3 clair,ombre;varying vec3 N,w;varying vec2 q;void main(){vec3 V=normalize(cameraPosition-w);float b=abs(dot(normalize(N),normalize(vec3(V.x,0.,V.z))));float n=texture2D(tex,vec2(q.x*.16+t*.22+q.y*.5,q.y*.35)).b;float o=smoothstep(.0,.5,b)*(.55+.45*n)*smoothstep(0.,.12,i);vec3 c=mix(ombre*.42,clair*.34,b*.35+n*.35);gl_FragColor=vec4(c,o*.85);' + FIN + '}' }))); trombe.renderOrder = 6;
 
   // ---------- lumière devant la pluie : arc-en-ciel et rayons ----------
-  const uO = { ...UU, pl: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, plH: { value: new THREE.Vector3() }, rayons: { value: 0 }, arcF: { value: 0 } }, optique = hors(new THREE.Mesh(new THREE.SphereGeometry(520, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uO,
+  const uO = { ...UU, pl: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, plH: { value: new THREE.Vector3() }, rayons: { value: 0 }, bordT: { value: bordT }, arcF: { value: 0 } }, optique = hors(new THREE.Mesh(new THREE.SphereGeometry(520, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uO,
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform vec4 pl[3];uniform vec3 plH,astre,clair;uniform float rayons,arcF,t;uniform sampler2D tex;varying vec3 d;
+    fragmentShader: `uniform vec4 pl[3];uniform vec3 plH,astre,clair;uniform float rayons,arcF,t;uniform sampler2D tex,bordT;varying vec3 d;
     vec3 sp(float x){return clamp(vec3(smoothstep(.45,.95,x)+.35*smoothstep(.22,.0,x),1.-abs(x-.52)*2.7,1.-abs(x-.22)*3.4),0.,1.)*smoothstep(0.,.12,x)*smoothstep(1.,.9,x);}
     void main(){vec3 v=normalize(d);if(v.y<-.004)discard;vec3 c=vec3(0.);
       if(arcF>.01){float a=acos(clamp(dot(v,-astre),-1.,1.))*57.296,m=0.;vec2 h=normalize(v.xz);for(int i=0;i<3;i++)m=max(m,pl[i].w*smoothstep(pl[i].z,mix(pl[i].z,1.,.35),dot(h,pl[i].xy))*(1.-smoothstep(plH[i]*.8,plH[i]*1.1,v.y)));
         c+=arcF*m*(sp((a-40.2)/2.4)*.40+sp((53.8-a)/3.6)*.13+vec3(.05)*smoothstep(41.,34.,a))*min(clair,1.);}
-      if(rayons>.01){vec3 e=normalize(cross(astre,vec3(0.,1.,0.))),f=cross(e,astre);float x=dot(v,e),y=dot(v,f),p=atan(x,-y),r=acos(clamp(dot(v,astre),-1.,1.));float n=texture2D(tex,vec2(p*.23,.37+t*.0006)).b*.6+texture2D(tex,vec2(p*.61,.71)).b*.4;c+=rayons*clair*smoothstep(.42,.72,n)*exp(-r*1.5)*smoothstep(.05,.22,r)*.36;}
+      if(rayons>.01){vec3 e=normalize(cross(astre,vec3(0.,1.,0.))),f=cross(e,astre);float x=dot(v,e),y=dot(v,f),p=atan(x,-y),r=acos(clamp(dot(v,astre),-1.,1.));vec4 B=texture2D(bordT,vec2(p/6.28318+.5,.5));float b=B.x*.9,n=texture2D(tex,vec2(p*.61,.71)).b;c+=rayons*clair*B.y*(.55+.9*n)*smoothstep(b-.03,b+.05,r)*exp(-max(r-b,0.)*2.4)*.6;}
       gl_FragColor=vec4(c,1.);}` }))); optique.renderOrder = 8;
   const mirages = [0, 1, 2].map(() => { const m = hors(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...UU, f: { value: 0 } }, vertexShader: 'varying vec2 q;varying vec3 w;void main(){q=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: GLSL_CIEL + 'uniform float f;varying vec2 q;varying vec3 w;void main(){vec3 V=normalize(w-cameraPosition);float o=smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(1.,.75,q.y)*f;gl_FragColor=vec4(ciel(normalize(vec3(V.x,.012,V.z)))*1.04,o);' + FIN + '}' }))); m.renderOrder = 3; return m; });
 
@@ -156,7 +172,7 @@ function creerCiel(scene, monde, leger, sol, amb) {
     },
     maj(P, dt, cam) {
       if (!actif) return; tps += dt; const p = M.p, D = W.dec.value, S = W.astre.value; U.avant.value.set(M.dir.x, M.dir.z); U.vm.value = M.U; W.dirV.value.set(M.dir.x, M.dir.z);
-      for (const k of ['cirrus', 'alto', 'voile', 'strato', 'gris']) W[k].value = p[k]; W.event.value.set((M.houle.de) * DEG, 0, p.eventail); W.derA.value.set(-M.der.x * .00016, -M.der.z * .00016); W.derC.value.set(-M.t * .0011, M.t * .0003);
+      for (const k of ['cirrus', 'alto', 'voile', 'strato', 'gris']) W[k].value = p[k]; W.event.value.set((M.houle.de) * DEG, 0, p.eventail); W.derA.value.set(-M.der.x * .00016, -M.der.z * .00016); W.derC.value.set(-M.t * .0053, M.t * .0012);
       taches = remplir(P).map(q => { const k = 225 / Math.max(.3, S.y); return [q[0] - S.x * k, q[1] - S.z * k, q[2], q[3] * (S.y > .1 ? 1 : .3)]; }); envoyerNuages(P, dt); air(P); lumiere(dt, P); for (const o of [voute, optique]) o.position.copy(cam.position); voute.position.y = 0;
       M.cellules.forEach(c => { if (c.type === 'virga' || c.pluie) c.vu = 1; }); rideaux.forEach((m, i) => { const c = M.cellules[i]; m.visible = !!c && c.i * c.pluie > .03; if (!m.visible) return; m.position.set(c.x + D.x, 0, c.z + D.y); m.scale.set(c.R * .82, c.base + 20, c.R * .82); m.u.f.value.set(c.pluie * doux(.15, .7, c.i), c.virga ? 1 : 0, 0, 0); m.u.pen.value.set(M.dir.x * M.U * 7, M.dir.z * M.U * 7); });
       U.front.value.forEach((v, i) => { const c = M.cellules.filter(c => c.force > 4)[i]; c ? v.set(c.x + D.x, c.z + D.y, c.R * 1.35, c.i) : v.set(0, 0, 0, 0); });
@@ -164,7 +180,7 @@ function creerCiel(scene, monde, leger, sol, amb) {
       M.eclat = 0; for (const c of M.cellules) { M.eclat = Math.max(M.eclat, c.eclair * (1 - doux(800, 3500, Math.hypot(c.x - P.x, c.z - P.z)))); if (c.foudre && c.foudre !== foudre) { foudre = c.foudre; tracer(c, P); } } eclair.visible = !!foudre && M.t - foudre.t < .28 && Math.sin((M.t - foudre.t) * 55) > -.45; eclair.position.set(D.x, 0, D.y);
       trombe.visible = !!M.trombe; if (M.trombe) { trombe.position.set(M.trombe.x + D.x, 0, M.trombe.z + D.y); uT.i.value = M.trombe.i; }
       const el = S.y, pls = M.cellules.filter(c => c.pluie * c.i > .1).slice(0, 3); uO.pl.value.forEach((v, i) => { const c = pls[i]; if (!c) return v.set(0, 1, 2, 0); const a = c.x - P.x, b = c.z - P.z, d = Math.hypot(a, b) + 1, la = Math.min(1.5, Math.atan2(c.R * .95, Math.max(1, d - c.R * .3))); v.set(a / d, b / d, Math.cos(la), c.pluie * c.i * (c.virga ? .5 : 1)); uO.plH.value.setComponent(i, borne(c.base / Math.max(60, d - c.R), .1, .95)); });
-      uO.arcF.value = pls.length ? doux(.02, .12, el) * (1 - doux(.60, .67, el)) * (1 - p.gris) * (1 - .8 * etat.pluie) : 0; const r = (M.rayons || 0) + couvreSoleil * .8; uO.rayons.value += ((el > .03 ? r * (1 - p.gris) * (1 - doux(.55, .8, el)) : 0) - uO.rayons.value) * Math.min(1, dt * .8); optique.visible = uO.arcF.value > .01 || uO.rayons.value > .01;
+      uO.arcF.value = pls.length ? doux(.02, .12, el) * (1 - doux(.60, .67, el)) * (1 - p.gris) * (1 - .8 * etat.pluie) : 0; const r = couvreSoleil * (.8 + (M.rayons || 0)); if (r > .01) contour(P); uO.rayons.value += ((el > .03 ? r * (1 - p.gris) * (1 - doux(.55, .8, el)) : 0) - uO.rayons.value) * Math.min(1, dt * .8); optique.visible = uO.arcF.value > .01 || uO.rayons.value > .01;
       const mi = Math.max(M.mirage || 0, doux(11, 12, M.heure) * (1 - doux(15, 16, M.heure)) * (1 - doux(2.5, 4, M.U))), bas = mi > .02 ? M.iles.filter(I => !I.haute).map(I => [Math.hypot(I.x - P.x, I.z - P.z) - I.r, I]).filter(q => q[0] > 700).sort((a, b) => a[0] - b[0]) : []; mirages.forEach((m, i) => { const q = bas[i]; m.visible = !!q; if (!q) return; const I = q[1], a = Math.atan2(I.x - P.x, I.z - P.z), k = I.r + 45; m.position.set(I.x + D.x - Math.sin(a) * k, .9, I.z + D.y - Math.cos(a) * k); m.rotation.y = a; m.scale.set(I.r * 2.5, 3.1, 1); m.material.uniforms.f.value = mi * doux(700, 1000, q[0]); });
     },
   };

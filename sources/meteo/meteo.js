@@ -23,7 +23,7 @@ for (const k in TEMPS) TEMPS[k] = { rues: 0, cirrus: .15, alto: 0, voile: 0, str
 const LISSES = ['f', 'raf', 'cum', 'taille', 'rues', 'cirrus', 'alto', 'voile', 'strato', 'gris', 'eventail', 'bruine', 'brise', 'grains', 'orage'];
 
 function creerMeteo(iles) {                                          // astre, lune, part (éclairée), heure : donnés par le vrai ciel (jeu.js, astres.js)
-  const M = { iles, astre: [0, 1, 0], lune: [0, -1, 0], part: 0, t: 0, heure: 10, base: 6, auto: true, p: {}, id: 'alize', de: 95 * DEG, der: { x: 0, z: 0 }, saut: { x: 0, z: 0 }, passes: [], cellules: [], trombe: null, reste: 200, rafale: null, dir: { x: -1, z: 0 }, U: 6 };
+  const M = { iles, astre: [0, 1, 0], lune: [0, -1, 0], part: 0, t: 0, heure: 10, base: 6, auto: true, p: {}, id: 'alize', de: 95 * DEG, der: { x: 0, z: 0 }, saut: { x: 0, z: 0 }, passes: [], cellules: [], trombe: null, sil: 0, reste: 200, rafale: null, dir: { x: -1, z: 0 }, U: 6 };
   const R = Math.random, cible = () => TEMPS[M.id];
   M.houle = { de: 0, a: 0, L: 120 };
   M.choisir = (id, net) => { M.id = id; M.reste = 260 + R() * 200; const c = cible(); if (net) { for (const k of LISSES) M.p[k] = c[k]; M.de = c.de * DEG; M.houle = { de: c.houle[0], a: c.houle[1], L: c.houle[2] }; M.houleOnde(); M.cellules = []; M.trombe = null; M.rafale = null; } };
@@ -35,14 +35,18 @@ function creerMeteo(iles) {                                          // astre, l
   // Au large la pirogue avance plus vite sur la carte que sur l'eau : le temps qu'il fait la suit, sinon les nuages trahiraient l'avance rapide.
   M.suivre = (x, z) => { if (!x && !z) return; for (const o of [M.saut, ...M.cellules, M.trombe, M.rafale]) if (o) { o.x += x; o.z += z; } };
   const HF = I => I.haute ? borne(I.H / 140, .4, 1) : .1;
+  // Tourbillons du sillage : ils se détachent tour à tour de chaque bord, tournent en sens opposés et partent avec le vent (0,8 fois sa vitesse).
+  // a sous le vent, b en travers, e le bord et le sens, f la force. Écart entre deux : 2 rayons ; 4 du même côté.
+  const PASS = 2, tourb = Array.from({ length: 5 }, () => ({ a: 0, b: 0, e: 1, f: 0 }));
+  M.tourbillons = I => { const l = PASS * I.r, n = M.sil / l, k0 = Math.floor(n), u = n - k0; tourb.forEach((T, k) => { const q = .6 + PASS * (k + u); T.a = q * I.r; T.e = (k0 - k) & 1 ? 1 : -1; T.b = T.e * .6 * I.r; T.f = doux(.6, 2, q) * (1 - doux(5.5, 8.2, q)); }); return tourb; };
   // Rend dans o : a, le facteur en long (dans le vent), b, en travers ; tx, tz, la brise en m/s.
   function parIle(I, x, z, dx, dz, o, sec) {
     const cx = x - I.x, cz = z - I.z, r = I.r, d = Math.hypot(cx, cz) + .01; if (d > r * 9) return; const h = HF(I), a = cx * dx + cz * dz, b = -cx * dz + cz * dx, ab = Math.abs(b), D = Math.max(d, r * .95), q = .3 * h * r * r / (D * D), amont = 1 - doux(-.2 * r, r, a);
     o.a -= q * (a * a - b * b) / (d * d) * amont; o.b -= q * 2 * a * b / (d * d) * amont;                                  // le vent contourne l'île
     o.a += .3 * h * Math.exp(-(((ab - 1.18 * r) / (.3 * r)) ** 2) - ((a - .35 * r) / (1.1 * r)) ** 2);                        // pointes : plus fort
     const large = r * .95 + .06 * Math.max(a, 0), abri = h * doux(-.3 * r, .5 * r, a) * Math.exp(-Math.max(0, a - r) / Math.min(r * 3.2, 2200)) * (1 - doux(large * .72, large * 1.12, ab));
-    if (sec > 0 && a > .5 * r && a < 5 * r) for (const e of [-1, 1]) {                                                       // deux tourbillons, sens opposés
-      const ea = a - 2.5 * r, eb = b - e * .55 * r, s = Math.hypot(ea, eb) / (.5 * r), v = .55 * h * Math.exp(.5 * (1 - s * s)); o.a += e * v * eb / (.5 * r); o.b -= e * v * ea / (.5 * r);
+    if (sec > 0 && a > 0 && ab < 2.4 * r) for (const T of M.tourbillons(I)) {
+      const ea = a - T.a, eb = b - T.b, s = Math.hypot(ea, eb) / (.5 * r), v = .55 * h * T.f * Math.exp(.5 * (1 - s * s)); if (s < 3.5) { o.a += T.e * v * eb / (.5 * r); o.b -= T.e * v * ea / (.5 * r); }
     }
     if (h > .3 && a > .5 * r && a < 2.4 * r) [-.52, .06, .5].forEach((bv, i) => { const l = Math.exp(-(((b - bv * r) / (.13 * r)) ** 2)); if (l > .02) { const s = Math.sin(M.t * (.31 + i * .07) + i * 2.1) + .35 * Math.sin(M.t * 1.3 + i); o.a += h * 1.15 * l * Math.exp(-Math.max(0, a - r) / (.7 * r)) * borne(s, 0, 1.2) ** 2; } });   // rafales des vallées
     const v = heureBrise(M.heure) * M.p.brise * (I.haute ? 1 : .25) * doux(.35 * r, .9 * r, d) * (1 - doux(1.3 * r, (heureBrise(M.heure) > 0 ? 2.9 : 2) * r, d)); o.tx -= cx / d * v; o.tz -= cz / d * v;
@@ -78,8 +82,8 @@ function creerMeteo(iles) {                                          // astre, l
     if (M.auto && (M.reste -= dt) < 0) { const l = ['alize', 'alize', 'grains', 'rues', 'calme', 'maraamu', 'zcps', 'houle', 'strato', 'grains'].filter(i => i !== M.id); M.choisir(l[R() * l.length | 0]); }
     for (const n of LISSES) M.p[n] += (c[n] - M.p[n]) * k; M.de += ang(c.de * DEG - M.de) * (1 - Math.exp(-dt / 30));
     const de = M.de + Math.sin(M.t * .021) * .1 + (M.id === 'zcps' ? Math.sin(M.t * .013) * .5 : 0); M.dir.x = -Math.sin(de); M.dir.z = Math.cos(de); M.deMoyen = de; M.U = Math.min(12.5, M.base * M.p.f * (1 + .04 * Math.sin(M.t * .11)));
-    M.der.x += M.dir.x * M.U * dt; M.der.z += M.dir.z * M.U * dt;
-    const h = M.houle, [hd, ha, hL] = c.houle, meme = Math.abs(ang((hd - h.de) * DEG)) < .05 && h.L === hL; if (meme) h.a += (ha - h.a) * k; else { h.a -= dt * .06; if (h.a <= 0) { h.a = 0; h.de = hd; h.L = hL; } } M.houleOnde();
+    M.der.x += M.dir.x * M.U * dt; M.der.z += M.dir.z * M.U * dt; M.sil += .8 * M.U * dt;
+    const h = M.houle, [hd, ha, hL] = M.tenu?.houle || c.houle, meme = Math.abs(ang((hd - h.de) * DEG)) < .05 && h.L === hL; if (meme) h.a += (ha - h.a) * k; else { h.a -= dt * .06; if (h.a <= 0) { h.a = 0; h.de = hd; h.L = hL; } } M.houleOnde();
     if (M.rafale) { M.rafale.x += M.dir.x * M.U * dt; M.rafale.z += M.dir.z * M.U * dt; if ((M.rafale.reste -= dt) < 0) M.rafale = null; }
     if (M.cellules.length < 4 && !M.fige && R() < M.p.grains / 60 * dt) M.surgir(P);
     for (const q of M.cellules) {
