@@ -42,3 +42,9 @@ Demandé par l'utilisateur : à chaque message de sa part, contrôler d'abord l'
 ## Vérifier
 
 Playwright et Chromium sont installés dans le cloud. Accès d'essai dans la page : `window.essai` (`commencer(7, false)` = navigation libre au lagon, `commencer(7, true)` = Grande traversée, sans second argument on garde le mode ; 7 camakau, 8 pahi, 9 holopuni, 0 à 6 leçons ; `calcul(dt)` avance sans dessiner ; `arret = true` arrête la boucle). Regarder des captures en 1280 x 720, 844 x 390 et 390 x 844, et les erreurs de console.
+
+## Dépendances à surveiller
+- `sources/carte/echelle.js` adapte au démarrage le dessin des nuages de `sources/meteo/ciel.js`. Si `ciel.js` change, vérifier qu'aucune erreur « echelle.js » n'apparaît dans la console.
+- Taille des îles : option C par défaut depuis la 0.18 (`lire('tailleIles', 'C')` dans `jeu.js`), les autres restent dans le menu.
+- `sources/commun/eau.js` prend la couleur du lagon de Tahiti dans `sources/carte/tahiti_fin.js` (images Sentinel-2).
+- Affichage de navigation : `sources/interface/affichage.js`. De nuit, la conduite simple de `sources/etoiles/traversee.js` a son propre affichage : revoir les deux à l'écran quand l'un change.

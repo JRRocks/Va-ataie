@@ -1,7 +1,7 @@
 
 // Boucle du jeu, leçons, conseils, commandes.
 {
-  const VERSION = '0.17', $ = i => document.getElementById(i), ND = 1.944, leger = matchMedia('(pointer:coarse)').matches;
+  const VERSION = '0.18', $ = i => document.getElementById(i), ND = 1.944, leger = matchMedia('(pointer:coarse)').matches;
   const SOURCES = `<p>Côtes, récifs, villages : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target=_blank rel=noopener>OpenStreetMap</a>, licence ODbL.</p><p>Lagons, récifs et corail : contient des données Copernicus Sentinel modifiées (2016-2026).</p><p lang=en>Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p><p lang=en>The original data used for this product have been supplied by JAXA’s ALOS World 3D. SRTM data courtesy of the U.S. Geological Survey.</p><p>Relief adapté : sommets de Tahiti et de quelques îles reconstitués. Ne pas utiliser pour naviguer.</p>`;
   const lire = (k, d) => { try { return JSON.parse(localStorage.getItem('pirogues-ensemble.' + k) ?? (k === 'depart' ? null : localStorage.getItem('pirogues-carte.' + k))) ?? d; } catch { return d; } }, garder = (k, v) => { try { localStorage.setItem('pirogues-ensemble.' + k, JSON.stringify(v)); } catch { } };
   let faites = lire('faites', []), record = lire('record', 0), aides = lire('aides', true), son = lire('son', true);
@@ -12,7 +12,7 @@
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .3, 9000), miroir = new THREE.PerspectiveCamera(); cam.layers.enable(1); miroir.layers.set(0);
   scene.fog = new THREE.FogExp2(0x86b4c8, .00019);
   const sol = new THREE.DirectionalLight(0xffe6c0, 3.3), amb = new THREE.HemisphereLight(0xd2e8ff, 0x6f9c92, 1.7); sol.castShadow = true; sol.shadow.mapSize.set(leger ? 1024 : 2048, leger ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 5, far: 60 }); sol.shadow.normalBias = .03; sol.shadow.bias = -.0006; scene.add(sol, sol.target, amb);
-  const monde = creerMonde(scene, leger), camakau = creerPirogue(scene), nuit = creerNuit(scene, monde, sol, amb, leger), pahi = creerPahi(scene, camakau.outils), holopuni = creerHolopuni(scene, camakau.outils), mondeReel = creerMondeReel(scene, monde, leger); mondeReel.vue.choisir(lire('echelle', '')); let pir = camakau;
+  const monde = creerMonde(scene, leger), camakau = creerPirogue(scene), nuit = creerNuit(scene, monde, sol, amb, leger), pahi = creerPahi(scene, camakau.outils), holopuni = creerHolopuni(scene, camakau.outils), mondeReel = creerMondeReel(scene, monde, leger); mondeReel.vue.choisir(lire('tailleIles', 'C')); let pir = camakau;
   const carteEcran = creerCarteEcran(mondeReel, { etat: () => s, enJeu: () => joue, visible: () => n >= 0 && grande, pause: oui => { joue = !oui; for (const k in touches) delete touches[k]; }, partir: () => { const ms = fiche ? 0 : O.ms; fiche = 0; prochain = { ...carteEcran.depart(), ms }; commencer(n); }, lire, garder });   // partir d'une île garde l'heure
   const ilesM = creerIlesMeteo(mondeReel), lagon = creerLagon(monde), ciel = creerCiel(scene, monde, leger, sol, amb); let meteo = null, forceLibre = 6, fiche = 0, visee = null, air = {}, grande = false;   // météo : navigation libre et Grande traversée. grande : la Polynésie complète et ses cartes ; sinon, le lagon
   const cible = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); monde.U.refl.value = cible.texture;
@@ -74,7 +74,7 @@
     L = { e: 0, j: 0, t: 0 }; shunts = 0; refusT = 0; felicite = 0; monde.vide(); monde.poserBouees(l.b || []); C.oa = C.oe = C.haut = C.lat = C.ciel = 0; C.az = s.cap + Math.PI; if (l.libre) { viser(); if (!fiche && O.sombre0()) { C.oe = -.17; C.ciel = .2; } }
     fermer(); joue = true; $('vents').hidden = !l.libre; $('auto').checked = s.equipAuto; $('jauge').parentElement.hidden = !!l.libre || !!l.sansJauge; titrer(); $('bMeteo').hidden = !l.libre; peindreVent(); demarrerSon(); $('vue').focus({ preventScroll: true });
   }
-  const titrer = () => { const l = LECONS[n]; $('titre').textContent = !l.libre ? l.t : fiche ? PHENOMENES[fiche - 1][0] : grande ? 'Grande traversée' + (mondeReel.vue.voie ? ' · ' + mondeReel.vue.voie : '') : l.t; };
+  const titrer = () => { const l = LECONS[n]; $('titre').textContent = !l.libre ? l.t : fiche ? PHENOMENES[fiche - 1][0] : grande ? 'Grande traversée' + (mondeReel.vue.voie === 'C' ? '' : ' · îles ' + (mondeReel.vue.voie || 'réduites')) : l.t; };
   // ---------- navigation libre et Grande traversée : météo, ciel réel ----------
   // Navigation libre : le lagon (lagon.js). Grande traversée : la carte réelle (monde_reel.js). Les phénomènes se jouent toujours autour d'une île modèle de la carte réelle, sans carte à l'écran en navigation libre.
   // Une seule horloge : nuit.O.ms (temps universel). Le Soleil, la Lune et les étoiles en sortent ; meteo.heure est l'heure du Soleil au-dessus de la pirogue.
@@ -118,7 +118,7 @@
   function menu() {
     const l = LECONS[n], re = l && !s.chavire && felicite <= 0 && (l.libre || L.e < l.et.length), libre = LIBRE;
     carte(`<h1>${bateau.nom}</h1><div class=bateaux role=group aria-label="Choix de la pirogue">${BATEAUX.map(b => `<button data-go="${b.go}" data-grande="${grande ? 1 : ''}" aria-pressed="${b === bateau}"><b>${b.nom}</b><span>${b.dit}</span></button>`).join('')}</div><div class=rang><button class=fort ${re && l.libre ? 'data-reprendre>Reprendre la navigation' : `data-go="${bateau.go}">Navigation libre`}</button>${re && l.libre && grande ? `<button data-go="${bateau.go}">Navigation libre</button>` : `<button data-go="${bateau.go}" data-grande=1>Grande traversée</button>`}${re && !l.libre ? `<button data-reprendre>${l.nuit ? 'Reprendre la traversée' : 'Reprendre la leçon'}</button>` : ''}<button data-nuit>Naviguer de nuit</button></div>
-      <p>${re && l.libre && grande ? 'Tu es en Grande traversée : les 109 îles de Polynésie française. Pour choisir une île, ouvre « Carte » en haut à droite pendant la navigation.' : 'Navigation libre : le lagon est à toi. Grande traversée : les 109 îles de Polynésie française, avec leur carte.'}</p>
+      <p>${re && l.libre && grande ? 'Tu es en Grande traversée : les 109 îles de Polynésie française. Pour choisir une île, ouvre ☰ puis « Carte » pendant la navigation.' : 'Navigation libre : le lagon est à toi. Grande traversée : les 109 îles de Polynésie française, avec leur carte.'}</p>
       ${re && l.libre && grande && !fiche ? mondeReel.vue.menu() : ''}<p>Envie d’apprendre ? Sept leçons courtes avec le camakau, dans l’ordre que tu veux.</p>
       <ol>${LECONS.slice(0, libre).map((l, i) => `<li><button data-voir="${i}"><b>${l.t}</b><span>${l.r}</span><i>${faites.includes(i) ? 'réussie' : ''}</i></button></li>`).join('')}</ol><small>Version ${VERSION}</small><details class=sources><summary>Sources de la carte</summary>${SOURCES}</details>`, 'large');
   }
@@ -134,7 +134,7 @@
     const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
     if ('meteo' in q) menuMeteo(); else if ('chap' in q) menuMeteo(+q.chap); else if ('fiche' in q) relancer(+q.fiche); else if ('finir' in q) { finFiche(); meteo.auto = true; meteo.choisir('alize', true); ciel.net(P); fermer(); joue = true; }
     else if ('auto' in q) { finFiche(); meteo.auto = true; meteo.p.grains = TEMPS[meteo.id].grains; menuMeteo(); } else if ('temps' in q) { finFiche(); meteo.auto = false; meteo.choisir(q.temps, true); s.air = air; ciel.net(P); fermer(); joue = true; } else if ('heure' in q) { finFiche(); caler(+q.heure); ciel.net(P); fermer(); joue = true; }
-    else if ('echelle' in q) { mondeReel.vue.choisir(q.echelle); garder('echelle', q.echelle); if (!q.echelle) O.rythme = 30; titrer(); menu(); } else if ('approche' in q) { const a = mondeReel.approche(+q.approche); if (a) { prochain = { ...a, ms: O.ms }; commencer(n); } }   // essai des échelles
+    else if ('echelle' in q) { mondeReel.vue.choisir(q.echelle); garder('tailleIles', q.echelle); if (!q.echelle) O.rythme = 30; titrer(); menu(); } else if ('approche' in q) { const a = mondeReel.approche(+q.approche); if (a) { prochain = { ...a, ms: O.ms }; commencer(n); } }   // essai des échelles
     else if ('voir' in q) presenter(+q.voir); else if ('go' in q) { fiche = 0; commencer(+q.go, !!q.grande); } else if ('menu' in q) menu(); else if ('nuit' in q) trav.choisir(); else if ('reprendre' in q) { fermer(); joue = true; }
     else if ('redresser' in q) { Object.assign(s, { chavire: false, gite: s.holo ? .2 : 0, dGite: 0, ecoute: 0, ecoute2: 0, vx: 0, vz: 0, equip: 1, shunt: 0, vire: 0 }); fermer(); joue = true; }
   });

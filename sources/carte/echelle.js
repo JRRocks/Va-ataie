@@ -1,8 +1,8 @@
-// Échelle dessinée des îles en Grande traversée. Trois voies à l'essai (docs/echelles.md), choisies dans le menu, plus celle d'aujourd'hui.
+// Échelle dessinée des îles en Grande traversée. Trois voies (docs/echelles.md), au choix dans le menu, plus l'ancienne. C par défaut depuis la 0.18.
 // Les calculs (vent, houle, collisions, étoiles) restent dans le repère de la carte, 1 unité = 10 m réels. Ici, seulement le dessin et l'allure du voyage.
 // dessin = pirogue + (x, z) + e * (carte - G). e = 1 : îles au 1/10 ; e = 10 : vraie taille. Autour de la pirogue, changer e ne se voit presque pas.
 const VOIES = [
-  ['', 'Aujourd’hui', 'îles au 1/10 partout'],
+  ['', 'Ancienne', 'îles au 1/10 partout, comme avant la 0.18'],
   ['A', 'A : l’île grandit', 'au 1/10 au loin, elle grossit à l’approche'],
   ['B', 'B : tout en vrai', 'vraie taille partout, trajet accéléré au large'],
   ['C', 'C : les deux', 'réduite au loin, vraie taille avant 2 km'],
@@ -50,7 +50,7 @@ function creerEchelle(scene, monde) {
       if (o.trombe?.visible) place(o.trombe); if (o.eclair) o.eclair.position.set(X - G.x * e, 0, Z - G.z * e);
       const A = monde.U.airP.value; A.set(X + (A.x - s.x) * e, Z + (A.y - s.z) * e, A.z / e, A.w); for (const f of monde.U.front.value) if (f.w) { f.x = X + (f.x - s.x) * e; f.y = Z + (f.y - s.z) * e; f.z *= e; }
     },
-    menu: () => `<h3>Taille des îles (essai)</h3><div class="rang pil">${VOIES.map(v => `<button data-echelle="${v[0]}" aria-pressed="${v[0] === V.voie}">${v[1]}</button>`).join('')}</div><p>${VOIES.find(v => v[0] === V.voie)[2].replace(/^./, c => c.toUpperCase())}.</p>
+    menu: () => `<h3>Taille des îles</h3><div class="rang pil">${VOIES.map(v => `<button data-echelle="${v[0]}" aria-pressed="${v[0] === V.voie}">${v[1]}</button>`).join('')}</div><p>${VOIES.find(v => v[0] === V.voie)[2].replace(/^./, c => c.toUpperCase())}.</p>
       <p>Pour comparer vite, place-toi près de l’île la plus proche :</p><div class="rang pil">${[[30, '30 km'], [10, '10 km'], [3, '3 km'], [.7, '700 m']].map(q => `<button data-approche="${q[0]}">${q[1]}</button>`).join('')}</div>`,
   }, u2 = q => q.material.uniforms;
   return V;
