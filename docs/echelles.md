@@ -1,6 +1,10 @@
 # Échelle des îles : trois voies comparées
 
-Analyse seulement, rien n'est changé dans le jeu. Chiffres : `node outils/echelles.js`, qui utilise le vrai moteur météo et les vraies îles. Poids et images : mesurés à part dans Chromium, sans carte graphique ni vrai téléphone.
+**Essai en cours : les trois voies sont jouables** en Grande traversée (menu, « Taille des îles »), à côté de l'échelle d'aujourd'hui, qui reste le choix par défaut jusqu'à la décision de l'utilisateur. Code : `sources/carte/echelle.js`. L'étape 3 (détail de près) et l'étape 4 (allègement) ne sont pas faites.
+
+Limites connues de l'essai : houle et abri des vagues calculés comme au 1/10 ; côte à facettes de 60 m ; en A, pendant que l'île grandit, l'eau et la terre dessinées sont décalées de la vraie position (nul à moins de 200 m) ; grandes profondeurs peu précises en B, et en C près des côtes ; phénomènes et navigation libre gardent l'échelle d'origine.
+
+L'analyse qui suit a été faite avant l'essai. Chiffres : `node outils/echelles.js`, qui utilise le vrai moteur météo et les vraies îles. Poids et images : mesurés à part dans Chromium, sans carte graphique ni vrai téléphone.
 
 ## En bref
 
