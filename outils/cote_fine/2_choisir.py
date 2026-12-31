@@ -14,4 +14,4 @@ def f(s):
     except Exception as x: return None
 with cf.ThreadPoolExecutor(32) as ex: R=[r for r in ex.map(f,S) if r]
 R.sort(reverse=True); json.dump(R,open('notes.json','w'))
-for r in R[:26]: print('%.3f %.2f %s'%(r[0],r[1],r[2][22:]),r[3])
+for r in R[:26]: print('%.3f %.2f %s'%(r[0],r[1],r[2][21:]),r[3])

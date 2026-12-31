@@ -2,11 +2,11 @@ import os,numpy as np,zlib,base64,io,json
 from scipy import ndimage as nd
 from PIL import Image
 from grille import *
-X0,Z0=IX+OX-60,IZ+OZ-60;FW,FH=5696,4736
+CF=R
 z=np.load('cl.npz');terre,ec,c,rec,haut=[z[k].copy() for k in ['terre','ec','c','rec','haut']]
 b2,b3,b4,b8=[np.load(f'g_{b}.npy') for b in ['B02','B03','B04','B08']]
 # grand large : eau profonde, loin de tout. réduit pour aller vite
-p=4;f=((b3<130)&~terre)[::p,::p];d=nd.distance_transform_edt(np.pad(f,1))[1:-1,1:-1]>30/p*1.0
+p=4;f=((b3<130)&~terre)[::p,::p];d=nd.distance_transform_edt(np.pad(f,1))[1:-1,1:-1]>CF['large']/p
 lab,n=nd.label(d);sz=np.bincount(lab.ravel());sz[0]=0;oc=lab==sz.argmax();dl=nd.distance_transform_edt(~oc)*p
 dl=nd.zoom(dl,p,order=1)[:FH,:FW]                     # distance au large
 ec*=dl<75;ec[(dl>=75)]=0
@@ -38,6 +38,6 @@ for i,(a,b) in enumerate(tu):A[i//cw*80:i//cw*80+80,i%cw*80:i%cw*80+80]=Q8[a*T:a
 Image.fromarray(A).save('atlas.png')
 o=io.BytesIO();Image.fromarray(A).save(o,'WEBP',quality=90,method=6)
 idx=[int(a*nw+b) for a,b in tu];b64=lambda b:base64.b64encode(b).decode()
-js="\n// Tahiti au pas de 10 m : ligne de côte, récif, écume, clarté et couleur. Fichier produit par outils/tahiti/7_ecrire.py, ne pas modifier à la main.\n// Contient des données Copernicus Sentinel modifiées (2021-2025) : médiane de 14 passages de Sentinel-2.\nconst TAHITI_FIN = "+json.dumps(dict(x=round(X0-IX,3),z=round(Z0-IZ,3),nw=nw,nh=nh,cw=cw,i=idx,d=b64(z1),c=b64(o.getvalue())),separators=(',',':'))+";\n"
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../sources/carte/tahiti_fin.js'),'w').write(js);print('fichier Ko',len(js)//1024)
+js="\n// "+ILE+" au pas de 10 m : ligne de côte, récif, écume, clarté et couleur. Fichier produit par outils/cote_fine/7_ecrire.py, ne pas modifier à la main.\n// Contient des données Copernicus Sentinel modifiées (2021-2025) : médiane de 14 passages de Sentinel-2.\nconst "+CF['const']+" = "+json.dumps(dict(x=round(X0-IX,3),z=round(Z0-IZ,3),nw=nw,nh=nh,cw=cw,i=idx,d=b64(z1),c=b64(o.getvalue())),separators=(',',':'))+";\n"
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../sources/carte',CF['fichier']),'w').write(js);print('fichier Ko',len(js)//1024)
 np.savez('fin.npz',S=S,C=C,R=R)

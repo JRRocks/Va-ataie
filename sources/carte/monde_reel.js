@@ -14,7 +14,7 @@ function creerMondeReel(scene, monde, leger) {
   const matiere = vue.adapter(new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }), true);
 
   // ---------- une île : décompression, puis blocs de terrain à finesse variable ----------
-  const fine = typeof TAHITI_FIN === 'undefined' ? null : creerCoteFine(TAHITI_FIN, monde);
+  const fenetreFine = {}, fines = {}; for (const [n, F] of [['Tahiti', typeof TAHITI_FIN === 'undefined' ? null : TAHITI_FIN], ['Moorea', typeof MOOREA_FIN === 'undefined' ? null : MOOREA_FIN], ['Bora Bora', typeof BORA_BORA_FIN === 'undefined' ? null : BORA_BORA_FIN]]) if (F) fines[n] = creerCoteFine(F, monde, fenetreFine);
   const iles = CARTE.iles.map(d => ({ ...d, etat: 0, r: Math.max(...d.c.map((v, i) => i % 2 ? 0 : Math.hypot(v, d.c[i + 1]))) }));
   const detasser = async t => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(t), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   async function charger(I) {
@@ -29,20 +29,20 @@ function creerMondeReel(scene, monde, leger) {
         for (let i = 0; i < f.p.length; i += 2) { const x = (f.p[i] - .5) / 2, z = (f.p[i + 1] - .5) / 2; for (let b = Math.max(0, Math.round(z) - 2); b <= Math.min(h - 1, z + 2); b++) for (let a = Math.max(0, Math.round(x) - 2); a <= Math.min(w - 1, x + 2); a++) if (Math.hypot(a - x, b - z) < 1.75 && H[b * w + a] > -12) { H[b * w + a] = -12; K[b * w + a] = 1; } }   // passe étroite : la terre s'écarte
         I.O = O; I.fw = f.w; I.fh = f.h; I.D = D; I.dw = W; I.lag = new THREE.DataTexture(L, f.w, f.h); I.lag.magFilter = THREE.LinearFilter; I.lag.minFilter = THREE.LinearMipmapLinearFilter; I.lag.generateMipmaps = true; I.lag.anisotropy = 4; I.lag.needsUpdate = true;
       }
-      if (I.n === 'Tahiti' && fine) { await fine.charger(); affiner(I, H, K); }
+      if (fines[I.n]) { await fines[I.n].charger(); affiner(I, H, K, fines[I.n]); }
       I.H = H; I.K = K; I.g = new THREE.Group(); racine.add(I.g); I.blocs = []; I.basse = I.s < 12;
       for (let bz = 0; bz < h - 1; bz += BLOC) for (let bx = 0; bx < w - 1; bx += BLOC) { let m = -99; for (let z = bz; z <= Math.min(h - 1, bz + BLOC); z++) for (let x = bx; x <= Math.min(w - 1, bx + BLOC); x++) m = Math.max(m, H[z * w + x]); if (m > 0) I.blocs.push({ fin: !!I.fin && bordDans(I, bx, bz), bx, bz, cx: I.ox + (bx + BLOC / 2) * MAILLE, cz: I.oz + (bz + BLOC / 2) * MAILLE, pas: 0, m: null }); }
       I.etat = 2; infoT = 0;
     } catch (e) { I.etat = 3; console.error('Île illisible', I.n, e); }
   }
   // Île à côte fine : le lagon à 30 m et le relief à 60 m sont mis d'accord avec la côte à 10 m.
-  function affiner(I, H, K) {
+  function affiner(I, H, K, fine) {
     const o = {}, L = I.lag.image.data, n = new Uint8Array(I.D.length); I.fin = fine;
     for (let j = 0, k = 0; j < I.fh; j++) for (let i = 0; i < I.fw; i++, k++) { let c = 0, r = 0, e = 0, d = 0, vu = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (fine.lagon(I.ox - 1.5 + 3 * i + a, I.oz - 1.5 + 3 * j + b, o)) { vu++; c += o.c; r += o.r; e += o.e; d += o.o; } if (vu) { L[4 * k] = c / vu * 255; L[4 * k + 1] = r / vu * 255; L[4 * k + 2] = e / vu * 255; I.O[k] = d > vu / 3 ? 1 : 0; } if (I.O[k]) n[(j >> 3) * I.dw + (i >> 3)] = 1; }
     I.D = n; I.lag.needsUpdate = true;
     for (let j = 0, k = 0; j < I.h; j++) for (let i = 0; i < I.w; i++, k++) { const s = fine.bord(I.ox + i * MAILLE, I.oz + j * MAILLE); if (s == null) continue; if (s < 0) { if (H[k] > 0) K[k] = 1; H[k] = Math.min(H[k], Math.max(-30, s * 4 - 2)); } else if (H[k] <= 0) { H[k] = 8; K[k] = K[k] < 3 ? 3 : K[k]; } }
   }
-  const bordDans = (I, bx, bz) => { for (let z = 0; z <= BLOC; z++) for (let x = 0; x <= BLOC; x++) { const s = fine.bord(I.ox + (bx + x) * MAILLE, I.oz + (bz + z) * MAILLE); if (s != null && s > -7 && s < 12) return true; } return false; };
+  const bordDans = (I, bx, bz) => { const fine = I.fin; for (let z = 0; z <= BLOC; z++) for (let x = 0; x <= BLOC; x++) { const s = fine.bord(I.ox + (bx + x) * MAILLE, I.oz + (bz + z) * MAILLE); if (s != null && s > -7 && s < 12) return true; } return false; };
   // Hauteur du sol en unités, d'accord avec la côte fine. Le relief d'origine est relevé à 8 m au bord de l'eau pour se voir au 1/10 : ici la plage part de zéro.
   function sol(I, x, z) {
     const u = (x - I.ox) / MAILLE, v = (z - I.oz) / MAILLE, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, p = (a, b) => Math.max(8, haut(I, a, b)), s = I.fin.bord(x, z), h = ((p(i, j) * (1 - f) + p(i + 1, j) * f) * (1 - g) + (p(i, j + 1) * (1 - f) + p(i + 1, j + 1) * f) * g) / 10, r = h < 1.2 ? .22 + (h - .8) * 2.45 : h;
@@ -175,7 +175,7 @@ function creerMondeReel(scene, monde, leger) {
   }
   return {
     G, dec, iles, lire, recif, charger, racine, vue, approche, terreProche, set lent(v) { lent = v; }, get ecueil() { return ecueil; }, get k() { return k; }, get actif() { return actif; }, get proches() { return proches; },
-    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; if (!oui) vue.repos(); monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; vue.saut = true; mesurer(); infoT = 0; } else { fine?.cacher(); for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); } },
+    activer(oui, x = REEL.DEPART[0], z = REEL.DEPART[1]) { actif = racine.visible = oui; if (!oui) vue.repos(); monde.decor.forEach(o => o.visible = !oui); monde.U.reel.value = oui ? 1 : 0; px = pz = degage.t = bloque.t = 0; bloque.vers = null; sillage.length = 0; if (oui) { G.x = x; G.z = z; dec.x = -x; dec.z = -z; k = 1; ancre.x = 1e9; vue.saut = true; mesurer(); infoT = 0; } else { monde.U.finP.value.z = 0; for (const i of [0, 1]) monde.U['lagP' + i].value.set(0, 0, 0, 0); } },
     pas(s, dt) {                                                    // après chaque pas de la physique
       if (!actif) return; G.x += (s.x - px) * k; G.z += (s.z - pz) * k; const fx = Math.sin(s.cap), fz = -Math.cos(s.cap), e = 1 / vue.e;   // e : unités de la carte pour 1 m dessiné
       const touche = (nx, nz, p, sur) => { const w = s.vx * nx + s.vz * nz; s.x += nx * p; s.z += nz * p; G.x += nx * p * e; G.z += nz * p * e; if (w < 0) { s.vx -= w * nx; s.vz -= w * nz; } s.vx *= 1 - dt; s.vz *= 1 - dt; if (degage.t <= 0) degager(s, nx, nz); degage.t = 3.5; degage.x = nx; degage.z = nz; degage.sur = sur; };
@@ -206,7 +206,7 @@ function creerMondeReel(scene, monde, leger) {
       if (n) { if (vue.d.d < 330 && Math.hypot(G.x - ancre.x, G.z - ancre.z) > 12 && proches[0].etat === 2) planterVrai(); vegetation.visible = vue.d.d < 350 && ancre.x < 1e8; }
       else { vegetation.visible = true; if (Math.hypot(G.x - ancre.x, G.z - ancre.z) > 40 && (cote < 700 || ancre.x > 1e8 || arbres.count)) { if (proches[0].etat === 2 || cote > 700) planter(); } } vegetation.position.set(ancre.x > 1e8 ? 0 : ancre.x - G.x, 0, ancre.z > 1e8 ? 0 : ancre.z - G.z);
       (proches.lag || []).slice(0, 2).forEach((I, i) => { const p = monde.U['lagP' + i].value; p.x = s.x + vue.x + (I.x + I.ox - MAILLE / 2 - G.x) * S; p.y = s.z + vue.z + (I.z + I.oz - MAILLE / 2 - G.z) * S; p.z = 1 / (I.w * MAILLE * S); p.w = 1 / (I.h * MAILLE * S); });
-      { const I = iles[0]; if (fine?.pret && I.etat === 2 && I.cote < 700) { fine.fenetre(G.x - I.x, G.z - I.z); fine.placer(s.x + vue.x + (I.x - G.x) * S, s.z + vue.z + (I.z - G.z) * S, S); } else fine?.cacher(); }
+      { let I = null; for (const J of iles) if (J.fin && J.etat === 2 && J.cote < 700 && (!I || J.cote < I.cote)) I = J; const fine = I?.fin; if (fine) { fine.fenetre(G.x - I.x, G.z - I.z); fine.placer(s.x + vue.x + (I.x - G.x) * S, s.z + vue.z + (I.z - G.z) * S, S); } else monde.U.finP.value.z = 0; }
       finesse(leger ? 1 : 3);
     },
     texte() {
