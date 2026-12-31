@@ -7,12 +7,14 @@ function creerCarteEcran(reel, o) {                                    // o : et
 #outils{z-index:2}#voile{z-index:3}
 #grande{position:fixed;inset:0;z-index:4;background:${rgb(FOND)};font-size:15px}#grande>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#grande .g,#grande .d{position:absolute;display:flex;flex-wrap:wrap;gap:8px;top:calc(14px + env(safe-area-inset-top))}#grande .g{left:calc(14px + env(safe-area-inset-left));right:330px;pointer-events:none}#grande .g>*{pointer-events:auto}#grande .d{right:calc(14px + env(safe-area-inset-right))}
 #grande .t{background:var(--fond);border-radius:16px;padding:10px 16px}#grande .t b{display:block;font-size:20px;line-height:1.2;color:var(--menthe)}#grande [aria-pressed=true]{background:var(--menthe);color:var(--encre)}#grande .d button{min-width:44px}
-#grande .l,#grande .f{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--fond);border-radius:14px;padding:10px 14px;display:grid;gap:5px;font-size:14px}#grande .l{pointer-events:none}#grande .l i{display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}#grande .f{background:rgba(4,38,46,.93);border-radius:18px;padding:16px;gap:8px;width:270px;font-size:15px}#grande .f b{font-size:22px;line-height:1.15}#grande .f button:not(.fort){background:rgba(255,255,255,.14)}#grande button{min-height:44px}#grande button:disabled{background:rgba(255,255,255,.14);color:#fff}
-@media(max-width:760px),(max-height:560px){#grande .g{right:290px;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));gap:5px}#grande .d{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:5px}#grande button{font-size:14px;padding:8px 11px}#grande .t{padding:6px 12px;font-size:13px}#grande .t b{font-size:16px}#grande .l{font-size:12px;padding:7px 10px;gap:3px}#grande .f{width:220px;padding:12px;gap:6px;font-size:13px}#grande .f b{font-size:18px}#grande .l,#grande .f{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}}
-@media(max-width:560px){#grande .g{top:calc(64px + env(safe-area-inset-top));right:10px}}
+#grande .bas{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:start;pointer-events:none}#grande .bas .f,#grande .filtres{pointer-events:auto}#grande .filtres{display:flex;gap:6px}#grande .filtres button:not([aria-pressed=true]){background:rgba(4,38,46,.93)}#grande .l.m{width:260px;background:rgba(4,38,46,.93)}#grande .m .v b{display:block;font-size:22px;line-height:1.2;color:var(--menthe)}#grande .m .e{width:100%;height:12px;margin:0}#grande .m .n{display:flex;justify-content:space-between}#grande .m u{text-decoration:none}
+#grande .l,#grande .f{background:var(--fond);border-radius:14px;padding:10px 14px;display:grid;gap:5px;font-size:14px}#grande .l{pointer-events:none}#grande .l i{display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}#grande .f{background:rgba(4,38,46,.93);border-radius:18px;padding:16px;gap:8px;width:270px;font-size:15px}#grande .f b{font-size:22px;line-height:1.15}#grande .f button:not(.fort){background:rgba(255,255,255,.14)}#grande button{min-height:44px}#grande button:disabled{background:rgba(255,255,255,.14);color:#fff}
+@media(max-width:760px),(max-height:560px){#grande .g{right:290px;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));gap:5px}#grande .d{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:5px}#grande button{font-size:14px;padding:8px 11px}#grande .t{padding:6px 12px;font-size:13px}#grande .t b{font-size:16px}#grande .l{font-size:12px;padding:7px 10px;gap:3px}#grande .f{width:220px;padding:12px;gap:6px;font-size:13px}#grande .f b{font-size:18px}#grande .bas{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));gap:6px}#grande .l.m{width:214px;font-size:13px}#grande .m .v b{font-size:18px}}
+@media(max-width:560px){#grande .g{top:calc(64px + env(safe-area-inset-top));right:10px}#grande .bas{right:calc(10px + env(safe-area-inset-right));justify-items:stretch}#grande .bas>.l,#grande .bas>.f{justify-self:start}#grande .filtres button{flex:1}}
 </style>`);
   const el = (t, id) => { const e = document.createElement(t); if (id) e.id = id; return e; }, bouton = document.getElementById('bCarte'), gr = el('section', 'grande'), cg = el('canvas'), ui = el('div');
-  bouton.hidden = gr.hidden = true; bouton.title = 'Touche M'; gr.setAttribute('role', 'dialog'); gr.setAttribute('aria-label', 'Carte'); gr.append(cg, ui); document.body.append(gr);
+  bouton.hidden = gr.hidden = true; bouton.title = 'Touche M'; gr.setAttribute('role', 'dialog'); gr.setAttribute('aria-label', 'Carte'); gr.append(cg, ui); document.body.append(gr); const meteo = creerCoucheMeteo(reel, o); const ct = el('canvas'); ct.style.pointerEvents = 'none'; gr.insertBefore(meteo.cp, ui); gr.insertBefore(ct, ui);   // de bas en haut : carte, particules, noms
+  meteo.choisir('');
   const km = d => { const k = POSITION.kmReels(G.x, G.z, d); return k < 10 ? k.toFixed(1).replace('.', ',') : String(Math.round(k)); }, passes = I => PASSES_CARTE[I.n] || [], nomPasse = p => p[2] || `Passe de ${p.ile.n}`, toutes = reel.iles.flatMap(I => passes(I).map(p => Object.assign(p, { ile: I }))), dist = (x, z) => Math.hypot(x - G.x, z - G.z);
 
   // ---------- image d'une île : un pixel pour 3 m, peinte par bandes pour ne pas figer le jeu ----------
@@ -35,7 +37,7 @@ function creerCarteEcran(reel, o) {                                    // o : et
 
   // ---------- dessin commun ----------
   function dessiner(c, cx, cz, e, plein, sel, selP) {
-    const W = c.clientWidth, H = c.clientHeight, r = Math.min(devicePixelRatio, 2), x = c.getContext('2d'); if (!W) return; if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); } x.setTransform(r, 0, 0, r, 0, 0); x.fillStyle = rgb(FOND); x.fillRect(0, 0, W, H); x.lineJoin = 'round';
+    const W = c.clientWidth, H = c.clientHeight, r = Math.min(devicePixelRatio, 2); let x = c.getContext('2d'); if (!W) return; if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); } x.setTransform(r, 0, 0, r, 0, 0); x.fillStyle = rgb(FOND); x.fillRect(0, 0, W, H); x.lineJoin = 'round';
     const X = a => W / 2 + (a - cx) * e, Z = b => H / 2 + (b - cz) * e, noms = []; let attente = false;
     const txt = (t, a, b, f, coul) => { x.font = f + ' Outfit,system-ui,sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = HALO; x.strokeText(t, a, b); x.fillStyle = coul || ENCRE; x.fillText(t, a, b); };
     const libre = (t, a, b, f, coul) => { x.font = f + ' Outfit,system-ui,sans-serif'; const l = x.measureText(t).width / 2 + 3; if (noms.some(q => a - l < q[2] && a + l > q[0] && b - 15 < q[3] && b + 4 > q[1])) return false; noms.push([a - l, b - 15, a + l, b + 4]); txt(t, a, b, f, coul); return true; };
@@ -45,8 +47,9 @@ function creerCarteEcran(reel, o) {                                    // o : et
       if (im) x.drawImage(im, X(I.x + I.ox - 3), Z(I.z + I.oz - 3), I.fw * 3 * e, I.fh * 3 * e);
       else { x.save(); x.translate(X(I.x), Z(I.z)); x.scale(e, e); x.fillStyle = x.strokeStyle = rgb(TERRE); x.lineWidth = 2.5 / e; x.fill(contour(I)); x.stroke(contour(I)); x.restore(); if (I.r * e < 3) { x.fillStyle = rgb(TERRE); x.beginPath(); x.arc(X(I.x), Z(I.z), 3, 0, 7); x.fill(); } }
     }
+    if (plein) { meteo.fond(x, X, Z, e, () => { for (const I of vues) { x.save(); x.translate(X(I.x), Z(I.z)); x.scale(e, e); x.lineWidth = 1.8 / e; x.strokeStyle = ENCRE; x.stroke(contour(I)); x.restore(); } }); if (ct.width !== c.width || ct.height !== c.height) { ct.width = c.width; ct.height = c.height; } const y = ct.getContext('2d'); y.setTransform(r, 0, 0, r, 0, 0); y.clearRect(0, 0, W, H); if (meteo.type) { x = y; x.lineJoin = 'round'; } meteo.marque(x, X, Z); }
     if (sel) { x.beginPath(); x.arc(X(sel.x), Z(sel.z), Math.max(13, sel.r * e + 7), 0, 7); x.lineWidth = 3; x.strokeStyle = VERT; if (sel.r * e < 120) x.stroke(); }
-    const rayon = plein ? borne(4 + e * 55, 6, 11) : 8, marques = [];
+    const rayon = plein ? borne(4 + e * 55, 6, meteo.type ? 7 : 11) : 8, marques = [];
     if (!plein || e > .035) for (const p of toutes) { const [a, b, nom] = p;
       let u = X(a), v = Z(b); const k = Math.max(Math.abs(u - W / 2) / (W / 2 - 13), Math.abs(v - H / 2) / (H / 2 - 13));
       if (k > 1) { if (plein || dist(a, b) > 2600) continue; const an = Math.atan2(v - H / 2, u - W / 2); u = W / 2 + (u - W / 2) / k; v = H / 2 + (v - H / 2) / k; if (marques.some(m => Math.hypot(m[0] - u, m[1] - v) < 16)) continue; marques.push([u, v]); x.save(); x.translate(u, v); x.rotate(an); x.beginPath(); x.moveTo(8, 0); x.lineTo(-5, 6); x.lineTo(-5, -6); x.closePath(); x.lineWidth = 3; x.strokeStyle = HALO; x.stroke(); x.fillStyle = VERT; x.fill(); x.restore(); continue; }
@@ -56,11 +59,11 @@ function creerCarteEcran(reel, o) {                                    // o : et
     if (plein) {
       noms.push([bx - 12, bz - 12, bx + 12, bz + 12]);
       for (const I of [...vues].sort((a, b) => (b === sel) - (a === sel) || b.r - a.r)) { const R = I.r * e, f = I === sel ? '700 17px' : '600 14px', c = I === sel ? VERT : ENCRE; if (R > 90) libre(I.n, X(I.x), Z(I.z) + 6, '700 20px'); else libre(I.n, X(I.x), Z(I.z) - Math.max(10, R * .85) - (I === sel ? 10 : 5), f, c) || libre(I.n, X(I.x), Z(I.z) + Math.max(10, R * .85) + 19, f, c); }
-      for (const [u, v, nom] of marques) libre(nom, u, v - 18, '600 14px', VERT) || libre(nom, u, v + 27, '600 14px', VERT);
+      for (const [u, v, nom] of meteo.type ? marques.slice(0, selP ? 1 : 0) : marques) libre(nom, u, v - 18, '600 14px', VERT) || libre(nom, u, v + 27, '600 14px', VERT);
     } else txt('N', W / 2, 15, '700 13px');
     x.save(); x.translate(bx, bz); x.rotate(s.cap); x.beginPath(); x.moveTo(0, -11 * t); x.lineTo(7 * t, 8 * t); x.lineTo(0, 4 * t); x.lineTo(-7 * t, 8 * t); x.closePath(); x.lineWidth = 4; x.strokeStyle = HALO; x.stroke(); x.fillStyle = ENCRE; x.fill(); x.restore();
-    const u = POSITION.kmReels(cx, cz, 1), ec = [.2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500].map(k => [k, k * e / u]).filter(q => q[1] < (plein ? 150 : W * .42)).pop();
-    if (ec) { const l = ec[1], y = H - (plein ? 24 : 9), a = plein ? W - 30 - l : 12; x.strokeStyle = HALO; x.lineWidth = 5; for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(a, y - 6); x.lineTo(a, y); x.lineTo(a + l, y); x.lineTo(a + l, y - 6); x.stroke(); x.strokeStyle = ENCRE; x.lineWidth = 2; } txt(String(ec[0]).replace('.', ',') + ' km', a + l / 2, y - 7, `600 ${plein ? 14 : 12}px`); }
+    const u = POSITION.kmReels(cx, cz, 1), ec = [.2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500].map(k => [k, k * e / u]).filter(q => q[1] < (plein ? Math.min(150, W * .33) : W * .42)).pop();
+    if (ec) { const l = ec[1], y = H - (plein ? W < 561 ? 84 : 24 : 9), a = plein ? W - 30 - l : 12; x.strokeStyle = HALO; x.lineWidth = 5; for (let i = 0; i < 2; i++) { x.beginPath(); x.moveTo(a, y - 6); x.lineTo(a, y); x.lineTo(a + l, y); x.lineTo(a + l, y - 6); x.stroke(); x.strokeStyle = ENCRE; x.lineWidth = 2; } txt(String(ec[0]).replace('.', ',') + ' km', a + l / 2, y - 7, `600 ${plein ? 14 : 12}px`); }
     return attente;
   }
 
@@ -71,8 +74,8 @@ function creerCarteEcran(reel, o) {                                    // o : et
   function panneau() {
     const B = (a, t, c = '', p) => `<button data-a="${a}"${c ? ` class=${c}` : ''}${p === undefined ? '' : ` aria-pressed=${p}`}>${t}</button>`;
     ui.innerHTML = `<div class=g>${mode === 'iles' ? ARCH.map(a => B('arch:' + a, a, '', a === arch)).join('') : `<div class=t><b>${sel ? sel.n : 'Au large'}</b>${sel ? phrase(sel) + ' · ' : ''}jeu en pause</div>`}</div><div class=d>${B('moins', '−')}${B('plus', '+')}${mode === 'iles' ? B('bateau', 'Ma pirogue') : B('iles', 'Toutes les îles')}${B('fermer', 'Fermer', 'fort')}</div>`
-      + (selP ? `<div class=f><b>${nomPasse(selP)}</b><span>${selP.ile.n} · à ${km(dist(selP[0], selP[1]))} km de toi</span>${B('partirP', 'Partir d’ici', 'fort')}${B('lacher', 'Choisir ailleurs')}</div>` : mode === 'iles' ? sel ? `<div class=f><b>${sel.n}</b><span>${phrase(sel)} · à ${km(Math.max(0, sel.cote))} km de toi</span>${B('partir', 'Partir d’ici', 'fort')}${B('voir', 'Voir le lagon')}</div>` : '<div class=l>Touche une île ou une passe pour partir de là</div>'
-        : `<div class=l><span><i style="background:${rgb(RECIF)}"></i>récif : on ne passe pas</span><span><i style="background:${rgb(CLAIR)}"></i>peu profond : on passe</span><span><i style="background:${rgb(TERRE)}"></i>terre</span><span><i style="width:13px;height:13px;border:2.5px solid var(--menthe);border-radius:9px"></i>passe : touche-la pour partir de là</span></div>`);
+      + '<div class=bas>' + (selP ? `<div class=f><b>${nomPasse(selP)}</b><span>${selP.ile.n} · à ${km(dist(selP[0], selP[1]))} km de toi</span>${B('partirP', 'Partir d’ici', 'fort')}${B('lacher', 'Choisir ailleurs')}</div>` : mode === 'iles' ? sel ? `<div class=f><b>${sel.n}</b><span>${phrase(sel)} · à ${km(Math.max(0, sel.cote))} km de toi</span>${B('partir', 'Partir d’ici', 'fort')}${B('voir', 'Voir le lagon')}</div>` : meteo.type ? meteo.legende() : '<div class=l>Touche une île ou une passe pour partir de là</div>'
+        : meteo.type ? meteo.legende() : `<div class=l><span><i style="background:${rgb(RECIF)}"></i>récif : on ne passe pas</span><span><i style="background:${rgb(CLAIR)}"></i>peu profond : on passe</span><span><i style="background:${rgb(TERRE)}"></i>terre</span><span><i style="width:13px;height:13px;border:2.5px solid var(--menthe);border-radius:9px"></i>passe : touche-la pour partir de là</span></div>`) + `<div class=filtres>${meteo.FILTRES.map(f => B('filtre:' + f[0], f[1], '', f[0] === meteo.type)).join('')}</div></div>`;
     ui.querySelector('[data-a=moins]').setAttribute('aria-label', 'Éloigner'); ui.querySelector('[data-a=plus]').setAttribute('aria-label', 'Rapprocher'); sale = true;
   }
   function voir(I, bateau) { mode = 'lagon'; sel = I; selP = null; cadrer([I], 1.02, bateau); panneau(); }
@@ -109,7 +112,7 @@ function creerCarteEcran(reel, o) {                                    // o : et
   const auArch = a => { arch = a; selP = null; if (sel && sel.a !== a) sel = null; cadrer(reel.iles.filter(I => I.a === a)); panneau(); };
   ui.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-    if (a === 'fermer') fermer(); else if (a === 'plus') zoomer(1.6); else if (a === 'moins') zoomer(1 / 1.6); else if (a === 'iles') { mode = 'iles'; auArch((sel || reel.proches[0]).a); } else if (a === 'bateau') { const p = reel.proches[0]; voir(p, p.cote < 1500); if (p.cote >= 1500) { sel = null; V.cx = G.x; V.cz = G.z; V.e = .2; panneau(); } } else if (a.startsWith('arch:')) auArch(a.slice(5)); else if (a === 'voir') voir(sel); else if (a === 'partir') partir(sel); else if (a === 'partirP') partir(selP.ile, selP); else if (a === 'lacher') { selP = null; panneau(); }
+    if (a === 'fermer') fermer(); else if (a === 'plus') zoomer(1.6); else if (a === 'moins') zoomer(1 / 1.6); else if (a === 'iles') { mode = 'iles'; auArch((sel || reel.proches[0]).a); } else if (a === 'bateau') { const p = reel.proches[0]; voir(p, p.cote < 1500); if (p.cote >= 1500) { sel = null; V.cx = G.x; V.cz = G.z; V.e = .2; panneau(); } } else if (a.startsWith('filtre:')) { meteo.choisir(a.slice(7)); panneau(); } else if (a.startsWith('arch:')) auArch(a.slice(5)); else if (a === 'voir') voir(sel); else if (a === 'partir') partir(sel); else if (a === 'partirP') partir(selP.ile, selP); else if (a === 'lacher') { selP = null; panneau(); }
   });
   const doigts = new Map(); let bouge = 0;
   cg.addEventListener('pointerdown', e => { bouge = doigts.size ? 99 : 0; doigts.set(e.pointerId, [e.clientX, e.clientY]); try { cg.setPointerCapture(e.pointerId); } catch { } });
@@ -123,6 +126,7 @@ function creerCarteEcran(reel, o) {                                    // o : et
     doigts.delete(e.pointerId); if (bouge > 8) return; let m = 1e9, q = null;
     if (V.e > .035) { let k = 26, p = null; for (const c of toutes) { const d = Math.hypot((c[0] - V.cx) * V.e + innerWidth / 2 - e.clientX, (c[1] - V.cz) * V.e + innerHeight / 2 - e.clientY); if (d < k) { k = d; p = c; } } if (p) { if (p !== selP) { selP = p; sel = p.ile; arch = p.ile.a; panneau(); } return; } }   // passes d'abord : la plus proche du doigt
     for (const I of reel.iles) { const d = Math.hypot((I.x - V.cx) * V.e + innerWidth / 2 - e.clientX, (I.z - V.cz) * V.e + innerHeight / 2 - e.clientY) - I.r * V.e; if (d < m) { m = d; q = I; } }
+    if (meteo.type && (m > 26 || mode === 'lagon')) { const x = V.cx + (e.clientX - innerWidth / 2) / V.e, z = V.cz + (e.clientY - innerHeight / 2) / V.e; meteo.point = dist(x, z) * V.e < 24 ? null : { x, z }; selP = null; if (mode === 'iles') sel = null; panneau(); return; }   // avec un filtre : la valeur au point touché ; sur la pirogue, la sienne
     if (m < 26 && (q !== sel || selP)) { sel = q; selP = null; if (mode === 'iles') arch = q.a; panneau(); }
   });
   cg.addEventListener('wheel', e => { e.preventDefault(); zoomer(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); addEventListener('resize', () => { sale = true; });
@@ -130,12 +134,12 @@ function creerCarteEcran(reel, o) {                                    // o : et
   bouton.addEventListener('click', ouvrir);
 
   return {
-    ouvrir, fermer, partir, pointDepart, charger, V, passes: toutes, get ouverte() { return ouverte; }, depart: () => o.lire('depart', null),
+    ouvrir, fermer, partir, pointDepart, charger, V, passes: toutes, meteo, get ouverte() { return ouverte; }, depart: () => o.lire('depart', null),
     maj(dt) {
       const vu = reel.actif && o.visible(); if (bouton.hidden === vu) bouton.hidden = !vu; if (!ouverte) return;
       const W = innerWidth, H = innerHeight; let n = reel.iles.filter(I => I.etat === 1).length;              // détail des îles en vue : trois au plus à la fois
       for (const I of reel.iles) { const u = (I.x - V.cx) * V.e, v = (I.z - V.cz) * V.e, R = I.r * V.e, vue = R > 60 && Math.abs(u) < W / 2 + R && Math.abs(v) < H / 2 + R; if (!vue && !occupe) I.garde = false; else if (vue && (I.etat === 2 || I.etat === 0 && n < 2)) { I.garde = true; if (I.etat === 0) { reel.charger(I); n++; } } }
-      const etats = reel.iles.map(I => I.etat).join(""); if (sale || etats !== maj0) { maj0 = etats; sale = !!dessiner(cg, V.cx, V.cz, V.e, true, sel && mode === 'iles' && !selP ? sel : null, selP); }
+      const etats = reel.iles.map(I => I.etat).join(""); const neuf = meteo.maj(V, dt); if (neuf || sale || etats !== maj0) { maj0 = etats; sale = !!dessiner(cg, V.cx, V.cz, V.e, true, sel && mode === 'iles' && !selP ? sel : null, selP); }
     }
   };
 }
