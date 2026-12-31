@@ -1,3 +1,4 @@
+from grille import R
 import urllib.request,re,concurrent.futures as cf,json,sys
 B='https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 def get(u):
@@ -8,8 +9,8 @@ def get(u):
 def pre(p): return re.findall(r'<Prefix>([^<]*)</Prefix>',get(B+'?list-type=2&delimiter=/&prefix='+p))[1:]
 S=[]
 with cf.ThreadPoolExecutor(24) as ex:
-  for T in sys.argv[1:]:
-    ys=pre(f'sentinel-s2-l2a-cogs/6/K/{T}/'); ms=sum(ex.map(pre,ys),[]); sc=sum(ex.map(pre,ms),[]); print(T,len(sc),ys[:1],ys[-1:])
+  for T in [R['tuile']]:
+    ys=pre(f'sentinel-s2-l2a-cogs/{T}/'); ms=sum(ex.map(pre,ys),[]); sc=sum(ex.map(pre,ms),[]); print(T,len(sc),ys[:1],ys[-1:])
     def info(p):
         n=p.rstrip('/').split('/')[-1]
         try: j=json.loads(get(B+p+n+'.json')); q=j['properties']; return [p+n if 0 else p,n,q.get('eo:cloud_cover'),q.get('proj:bbox') ,j.get('bbox')]

@@ -1,4 +1,0 @@
-const fs=require('fs'),z=require('zlib');const S=require('path').join(__dirname,'../../sources/carte/');const C=new Function(fs.readFileSync(S+'carte_donnees.js','utf8')+';return CARTE')(),L=new Function(fs.readFileSync(S+'lagons_donnees.js','utf8')+';return LAGONS')();
-const I=C.iles.find(i=>i.n=='Tahiti'),u=z.inflateRawSync(Buffer.from(I.d,'base64')),{w,h}=I,n=w*h,H=new Int16Array(n);for(let j=0,i=0;j<h;j++)for(let x=0;x<w;x++,i++){const q=u[i]|u[n+i]<<8,r=q&1?-(q+1)/2:q/2;H[i]=r+(x?H[i-1]:0)+(j?H[i-w]:0)-(x&&j?H[i-w-1]:0)}
-fs.writeFileSync('H.bin',Buffer.from(H.buffer));fs.writeFileSync('K.bin',u.subarray(2*n,3*n));const q=z.inflateRawSync(Buffer.from(L.Tahiti.d,'base64'));fs.writeFileSync('L.bin',q);console.log(w,h,q.length,1856*1534*2);
-const k={};for(const v of u.subarray(2*n,3*n))k[v]=(k[v]||0)+1;console.log('classes',k);const hh={};for(let i=0;i<n;i++){const v=H[i];if(v>-40&&v<12)hh[v]=(hh[v]||0)+1}console.log('H',JSON.stringify(hh))

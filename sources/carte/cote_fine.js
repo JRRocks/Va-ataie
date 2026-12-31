@@ -1,7 +1,8 @@
-// Côte et lagon au pas de 10 m réels (1 unité de carte), d'après Sentinel-2 : tahiti_fin.js. Complète les données à 60 m (relief) et 30 m (lagon) de l'île.
+// Côte et lagon au pas de 10 m réels (1 unité de carte), d'après Sentinel-2 : tahiti_fin.js, moorea_fin.js, bora_bora_fin.js. Complète les données à 60 m (relief) et 30 m (lagon) de l'île.
 // Près de la pirogue, une fenêtre de N x N cases est envoyée à l'eau (eau.js : finA, finC, finP). Coordonnées locales : relatives au centre de l'île.
-function creerCoteFine(F, monde) {
-  const T = 64, N = 1024, nt = F.i.length, ou = new Int32Array(F.nw * F.nh).fill(-1); F.i.forEach((k, t) => { ou[k] = t; }); let S = null, C, R, K, A, B, tA, tC, cx = 1e9, cz = 1e9; const U = monde.U;
+// P : la fenêtre, commune aux îles (une seule est affichée à la fois).
+function creerCoteFine(F, monde, P) {
+  const T = 64, N = 1024, nt = F.i.length, ou = new Int32Array(F.nw * F.nh).fill(-1); F.i.forEach((k, t) => { ou[k] = t; }); let S = null, C, R, K, cx = 1e9, cz = 1e9; const U = monde.U;
   const octets = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   const M = {
     pret: false,
@@ -23,10 +24,11 @@ function creerCoteFine(F, monde) {
     x: F.x, z: F.z,
     // Fenêtre autour de la pirogue (x, z : position locale). Rien à faire tant qu'on n'a pas bougé de 640 m réels.
     fenetre(x, z) {
-      if (!tA) { A = new Uint8Array(N * N * 4); B = new Uint8Array(N * N * 4); const f = (d, srgb) => { const t = new THREE.DataTexture(d, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; }; tA = f(A); tC = f(B); U.finA.value = tA; U.finC.value = tC; }
-      const i0 = (Math.round((x - F.x) / T) - N / T / 2) * T, j0 = (Math.round((z - F.z) / T) - N / T / 2) * T; if (Math.abs(i0 - cx) < T && Math.abs(j0 - cz) < T) return; cx = i0; cz = j0; A.fill(0); B.fill(0); let vu = 0;
+      if (!P.tA) { P.A = new Uint8Array(N * N * 4); P.B = new Uint8Array(N * N * 4); const f = d => { const t = new THREE.DataTexture(d, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; }; U.finA.value = P.tA = f(P.A); U.finC.value = P.tC = f(P.B); }
+      const { A, B } = P;
+      const i0 = (Math.round((x - F.x) / T) - N / T / 2) * T, j0 = (Math.round((z - F.z) / T) - N / T / 2) * T; if (P.ile === M && Math.abs(i0 - cx) < T && Math.abs(j0 - cz) < T) return; P.ile = M; cx = i0; cz = j0; A.fill(0); B.fill(0); let vu = 0;
       for (let b = 0; b < N / T; b++) for (let a = 0; a < N / T; a++) { const X = i0 / T + a, Y = j0 / T + b, t = X < 0 || Y < 0 || X >= F.nw || Y >= F.nh ? -1 : ou[Y * F.nw + X]; if (t < 0) continue; vu++; for (let j = 0; j < T; j++) { let k = (t * T + j) * T, o = ((b * T + j) * N + a * T) * 4; for (let i = 0; i < T; i++, k++, o += 4) { A[o] = C[k] * 8.2; A[o + 1] = (R[k] & 7) * 36; A[o + 2] = (R[k] >> 3 & 3) * 85; A[o + 3] = 255; B[o] = K[3 * k]; B[o + 1] = K[3 * k + 1]; B[o + 2] = K[3 * k + 2]; B[o + 3] = 255; } } }
-      M.vu = vu; tA.needsUpdate = tC.needsUpdate = true;
+      M.vu = vu; P.tA.needsUpdate = P.tC.needsUpdate = true;
     },
     // Place la fenêtre dans le dessin : ox, oz = position dessinée du centre de l'île, e = échelle
     placer(ox, oz, e) { U.finP.value.set(ox + (F.x + cx - .5) * e, oz + (F.z + cz - .5) * e, M.vu ? 1 / (N * e) : 0, 0); },
