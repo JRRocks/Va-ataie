@@ -15,7 +15,7 @@ const TEMPS = {
   strato: { nom: 'Ciel bas', dit: 'nappe grise, stable', de: 110, f: 1, raf: .1, cum: .15, taille: .7, strato: 1, houle: [190, .5, 120], grains: .05 },
   maraamu: { nom: 'Mara’amu', dit: 'sud-est fort et frais', de: 140, f: 1.45, raf: .22, cum: .55, taille: .9, strato: .3, houle: [165, .85, 90], grains: .2 },
   zcps: { nom: 'Grande bande nuageuse', dit: 'pluie, calmes et grains', de: 40, f: .65, raf: .4, cum: .8, taille: 1.5, gris: .8, alto: .3, houle: [200, .4, 120], grains: 1.5, orage: .5 },
-  gris: { nom: 'Pluie qui dure', dit: 'voile gris, sans relief', de: 30, f: .7, raf: .15, cum: .2, taille: .8, gris: 1, bruine: .45, houle: [200, .4, 120], grains: 0 },
+  gris: { nom: 'Pluie qui dure', dit: 'voile gris, sans relief', de: 30, f: .7, raf: .15, cum: 0, taille: .8, gris: 1, bruine: .45, houle: [200, .4, 120], grains: 0 },
   houle: { nom: 'Grande houle', dit: 'longues collines du sud-ouest', de: 95, f: .75, raf: .12, cum: .4, taille: .9, cirrus: .4, houle: [215, 1.25, 156], grains: 0 },
   tempete: { nom: 'Dépression au loin', dit: 'houle longue, cirrus en éventail', de: 60, f: .45, raf: .2, cum: .15, taille: .7, cirrus: .5, eventail: 1, voile: .25, houle: [345, 1.4, 156], grains: 0 },
 };
