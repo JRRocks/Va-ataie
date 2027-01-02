@@ -63,18 +63,24 @@
     { id: 'pahi', go: PAHI, nom: 'Pahi', dit: 'Tahiti, deux coques, deux voiles', vue: pahi, neuf: nouveauPahi, bome: bomePahi, regle: PHYSIQUE.reglagePahi, avance: PHYSIQUE.pasPahi, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ les deux · ← → arrière · Espace virer', loin: 17.5, haut: .9 },
     { id: 'holopuni', go: HOLO, nom: 'Holopuni', dit: 'Hawaï, deux balanciers, une voile', vue: holopuni, neuf: nouveauHolo, bome: bomeHolo, regle: PHYSIQUE.reglageHolo, avance: PHYSIQUE.pasHolo, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ écoute · Espace virer', loin: 15, haut: .5 },
   ];
-  let bateau = BATEAUX[0]; const avance = (s, dt) => bateau.avance(s, dt), refusVirage = s => bateau.refus(s);
+  let bateau = BATEAUX[0], choisi = bateau;   // choisi : pirogue du prochain départ (une leçon se fait toujours en camakau)
+  const avance = (s, dt) => bateau.avance(s, dt), refusVirage = s => bateau.refus(s);
   function habiller(b) {                             // pirogue affichée et commandes qui vont avec
-    bateau = b; pir = b.vue; for (const q of BATEAUX) q.vue.racine.visible = q === b; document.body.classList.toggle('pahi', b.id === 'pahi'); garder('bateau', b.id);
-    $('shuntN').textContent = b.bouton; $('eqA').textContent = b.eq[0]; $('eqB').textContent = b.eq[1]; $('aideD').textContent = b.aide;
+    bateau = b; pir = b.vue; for (const q of BATEAUX) q.vue.racine.visible = q === b; document.body.classList.toggle('pahi', b.id === 'pahi');
+    $('shuntN').textContent = b.bouton; $('eqA').textContent = b.eq[0]; $('eqB').textContent = b.eq[1];
+  }
+  const retenir = b => { choisi = b; garder('bateau', b.id); };
+  function changer(id) {                             // en navigation libre : autre pirogue, même place, même cap, même temps. Ailleurs : pour le prochain départ
+    const b = BATEAUX.find(q => q.id === id), a = s; retenir(b); if (b === bateau || !LECONS[n]?.libre) return; n = b.go; habiller(b); s = b.neuf({ ...LECONS[n].init });
+    Object.assign(s, { x: a.x, z: a.z, cap: a.cap, bout: a.bout, ventDe: a.ventDe, vent: a.vent, vx: a.vx * .6, vz: a.vz * .6, equipAuto: true, air }); const m = mesures(s); s.ecoute = s.ecoute2 = s.ecoute0 = b.regle(m.va, Math.abs(m.beta)).ideal * .6; s.bome = s.bome2 = b.bome(s.ecoute); avance(s, 1e-4); refusT = 0; shunts = 0; titrer();
   }
   // Même leçon « navigation libre » pour les deux modes : g = true pour la Grande traversée, false pour le lagon, absent pour garder le mode.
   function commencer(i, g) {
-    if (g != null) grande = g; if (!LECONS[i].libre) grande = false; n = i; const l = LECONS[i]; if (!l.nuit) trav.quitter(); habiller(l.nuit ? bateau : BATEAUX.find(b => b.go === i) || BATEAUX[0]); s = bateau.neuf({ ...l.init }); if (l.libre) s.vent = forceVent; forceVent = s.vent; const v = l.init.vx || 0; s.vx = Math.sin(s.cap) * v; s.vz = -Math.cos(s.cap) * v; s.bome = s.bome2 = bateau.bome(s.ecoute); s.ecoute0 = s.ecoute; if (l.libre) entrerMeteo(); else { ciel.activer(false); mondeReel.activer(false); prochain = null; MER.lagon(); MER.niveau = 0; fiche = 0; } avance(s, 1e-4);
+    if (g != null) grande = g; if (!LECONS[i].libre) grande = false; n = i; const l = LECONS[i]; if (!l.nuit) trav.quitter(); habiller(l.nuit ? choisi : BATEAUX.find(b => b.go === i) || BATEAUX[0]); if (l.libre) retenir(bateau); s = bateau.neuf({ ...l.init }); if (l.libre) s.vent = forceVent; forceVent = s.vent; const v = l.init.vx || 0; s.vx = Math.sin(s.cap) * v; s.vz = -Math.cos(s.cap) * v; s.bome = s.bome2 = bateau.bome(s.ecoute); s.ecoute0 = s.ecoute; if (l.libre) entrerMeteo(); else { ciel.activer(false); mondeReel.activer(false); prochain = null; MER.lagon(); MER.niveau = 0; fiche = 0; } avance(s, 1e-4);
     L = { e: 0, j: 0, t: 0 }; shunts = 0; refusT = 0; felicite = 0; monde.vide(); monde.poserBouees(l.b || []); C.oa = C.oe = C.haut = C.lat = C.ciel = 0; C.az = s.cap + Math.PI; if (l.libre) { viser(); if (!fiche && O.sombre0()) { C.oe = -.17; C.ciel = .2; } }
     fermer(); joue = true; $('vents').hidden = !l.libre; $('auto').checked = s.equipAuto; $('jauge').parentElement.hidden = !!l.libre || !!l.sansJauge; titrer(); $('bMeteo').hidden = !l.libre; peindreVent(); demarrerSon(); $('vue').focus({ preventScroll: true });
   }
-  const titrer = () => { const l = LECONS[n]; $('titre').textContent = !l.libre ? l.t : fiche ? PHENOMENES[fiche - 1][0] : grande ? 'Grande traversée' + (mondeReel.vue.voie === 'C' ? '' : ' · îles ' + (mondeReel.vue.voie || 'réduites')) : l.t; };
+  const titrer = () => { const l = LECONS[n]; $('titre').textContent = !l.libre ? l.t : fiche ? PHENOMENES[fiche - 1][0] : ''; };
   // ---------- navigation libre et Grande traversée : météo, ciel réel ----------
   // Navigation libre : le lagon (lagon.js). Grande traversée : la carte réelle (monde_reel.js). Les phénomènes se jouent toujours autour d'une île modèle de la carte réelle, sans carte à l'écran en navigation libre.
   // Une seule horloge : nuit.O.ms (temps universel). Le Soleil, la Lune et les étoiles en sortent ; meteo.heure est l'heure du Soleil au-dessus de la pirogue.
@@ -99,51 +105,35 @@
   }
   function mer(dt) { ciel.mer(P, dt); if (!mondeReel.actif) MER.o[5].a = meteo.houle.a * HOULE_LAGON; }   // lagon : houle amortie par le récif
   function viser() { if (visee?.vers == null) return; C.az = s.cap + Math.PI - s.bout * .3; C.lat = (cam.aspect < 1 ? .10 : .5) * (ang(s.ventDe - visee.vers) < 0 && Math.abs(ang(s.cap - visee.vers)) < 1.2 ? -1 : 1); C.oa = ang(visee.vers + Math.PI - C.az - Math.atan(C.lat)); C.oe = visee.haut ? -.155 : -.11; C.haut = visee.haut || .2; }
-  const HEURES = [[5.6, 'Aube'], [9, 'Matin'], [12.5, 'Midi'], [15, 'Après-midi'], [17.6, 'Couchant'], [21, 'Nuit']], hhmm = h => Math.floor(h) + ' h ' + String(Math.floor(h % 1 * 60)).padStart(2, '0');
-  function menuMeteo(ch) {
-    const pil = (d, x, on) => `<button ${d} aria-pressed="${!!on}">${x}</button>`;
-    if (ch != null) { const a = CHAPITRES[ch][1], b = CHAPITRES[ch + 1]?.[1] || 46; carte(`<h2>${CHAPITRES[ch][0]}</h2><ol>${PHENOMENES.slice(a - 1, b - 1).map((p, i) => `<li><button data-fiche="${a + i}"><b>${a + i}. ${p[0]}</b><span>${p[1]}</span></button></li>`).join('')}</ol><div class=rang><button data-meteo>Retour</button></div>`, 'large'); return; }
-    carte(`<h2>Météo</h2><p>Il est ${hhmm(meteo.heure)}. ${meteo.auto && !fiche ? 'Le temps change tout seul.' : 'Le temps reste comme tu l’as choisi.'}</p><div class=rang><button class=fort data-reprendre>Reprendre</button>${pil('data-auto', 'Temps changeant', meteo.auto && !fiche)}${fiche ? `<button data-finir>${grande ? 'Quitter ce phénomène' : 'Revenir au lagon'}</button>` : ''}</div>
-      <h3>Voir un phénomène</h3><div class=rang>${CHAPITRES.map((c, i) => `<button data-chap="${i}">${c[0]}</button>`).join('')}</div>
-      <h3>Choisir le temps</h3><div class="rang pil">${Object.values(TEMPS).map(q => pil(`data-temps="${q.id}"`, q.nom, meteo.id === q.id && !fiche)).join('')}</div>
-      <h3>Choisir l’heure</h3><div class="rang pil">${HEURES.map(h => pil(`data-heure="${h[0]}"`, h[1], Math.abs(meteo.heure - h[0]) < .6)).join('')}</div>
-      <small>Heure du Soleil, ciel du ${new Date(O.ms - 10 * 36e5).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}. Distances et durées raccourcies par rapport à la réalité.</small>`, 'large');
-  }
+  const HEURES = [[5.6, 'Aube'], [9, 'Matin'], [12.5, 'Midi'], [15, '15 h'], [17.6, 'Couchant'], [21, 'Nuit']], hhmm = h => Math.floor(h) + ' h ' + String(Math.floor(h % 1 * 60)).padStart(2, '0');
   const relancer = f => { fiche = f; commencer(bateau.go); };
   function finReglages() { meteo.fige = false; meteo.tenu = null; meteo.lent = meteo.rayons = meteo.mirage = 0; meteo.paliers = null; meteo.p.grains = TEMPS[meteo.id].grains; }
   function finFiche() { if (!fiche) return; fiche = 0; if (!grande) { const h = meteo.heure; commencer(n); caler(h, aujourdhui()); return; } finReglages(); mondeReel.lent = false; caler(meteo.heure, aujourdhui()); meteo.base = forceVent = forceLibre; peindreVent(); titrer(); }
   const carte = (h, cls) => { $('carte').className = cls || ''; $('carte').innerHTML = h; $('voile').hidden = false; joue = false; ecran.fiche(true); const b = $('carte').querySelector('.fort'); if (b) b.focus({ preventScroll: true }); }, fermer = () => { $('voile').hidden = true; ecran.fiche(false); };
   const duree = x => Math.floor(x / 60) + ' min ' + String(Math.floor(x % 60)).padStart(2, '0') + ' s';
-  function presenter(i) { const l = LECONS[i]; carte(`<h2>${l.t}</h2><p>${l.intro}</p>${l.chrono && record ? `<p>Ton meilleur temps : <b>${duree(record)}</b></p>` : ''}<div class=rang><button class=fort data-go="${i}">C’est parti</button><button data-menu>Toutes les leçons</button></div>`); }
-  function menu() {
-    const l = LECONS[n], re = l && !s.chavire && felicite <= 0 && (l.libre || L.e < l.et.length), libre = LIBRE;
-    carte(`<h1>${bateau.nom}</h1><div class=bateaux role=group aria-label="Choix de la pirogue">${BATEAUX.map(b => `<button data-go="${b.go}" data-grande="${grande ? 1 : ''}" aria-pressed="${b === bateau}"><b>${b.nom}</b><span>${b.dit}</span></button>`).join('')}</div><div class=rang><button class=fort ${re && l.libre ? 'data-reprendre>Reprendre la navigation' : `data-go="${bateau.go}">Navigation libre`}</button>${re && l.libre && grande ? `<button data-go="${bateau.go}">Navigation libre</button>` : `<button data-go="${bateau.go}" data-grande=1>Grande traversée</button>`}${re && !l.libre ? `<button data-reprendre>${l.nuit ? 'Reprendre la traversée' : 'Reprendre la leçon'}</button>` : ''}<button data-nuit>Naviguer de nuit</button></div>
-      <p>${re && l.libre && grande ? 'Tu es en Grande traversée : les 109 îles de Polynésie française. Pour choisir une île, ouvre ☰ puis « Carte » pendant la navigation.' : 'Navigation libre : le lagon est à toi. Grande traversée : les 109 îles de Polynésie française, avec leur carte.'}</p>
-      ${re && l.libre && grande && !fiche ? mondeReel.vue.menu() : ''}<p>Envie d’apprendre ? Sept leçons courtes avec le camakau, dans l’ordre que tu veux.</p>
-      <ol>${LECONS.slice(0, libre).map((l, i) => `<li><button data-voir="${i}"><b>${l.t}</b><span>${l.r}</span><i>${faites.includes(i) ? 'réussie' : ''}</i></button></li>`).join('')}</ol><small>Version ${VERSION}</small><details class=sources><summary>Sources de la carte</summary>${SOURCES}</details>`, 'large');
-  }
+  const enCours = () => { const l = LECONS[n]; return !!l && !s.chavire && felicite <= 0 && (l.libre || L.e < l.et.length); }, reprendre = () => { fermer(); joue = true; };
+  const menu = () => menus.ouvrir('accueil'), menuMeteo = () => menus.ouvrir('meteo'), presenter = i => menus.presenter(i);
   function reussir() {
     const l = LECONS[n]; if (l.fin) return l.fin(); if (!faites.includes(n)) { faites.push(n); garder('faites', faites); } let x = '';
-    if (l.chrono) { const nv = !record || L.t < record; if (nv) { record = L.t; garder('record', record); } x = `<p>Ton temps : <b>${duree(L.t)}</b>${nv ? ', c’est ton record.' : `. Record : ${duree(record)}.`}</p>`; }
-    if (n === 5) x = `<p>Changements de bout : <b>${shunts}</b>.</p>`;
-    carte(`<h2>Leçon réussie</h2>${x}<p>${['La voile pousse mieux juste avant de battre : lâche jusqu’à ce qu’elle tremble, puis reborde un peu.', 'Quand la voile force, garde la rame un peu enfoncée pour rester droit.', 'Au près on borde, au largue on choque. Si tu changes de cap, reprends l’écoute.', 'Si le flotteur monte trop, choque l’écoute d’abord : c’est plus rapide que de déplacer l’équipage.', 'C’est toute l’astuce du camakau : le vent reste du même côté, c’est la pirogue qui repart à l’envers.', 'De longs bords et peu de changements : chacun coûte une dizaine de secondes.', 'Tu sais mener un camakau.'][n]}</p>
-      <div class=rang><button class=fort ${LECONS[n + 1].libre ? 'data-go' : 'data-voir'}="${n + 1}">${LECONS[n + 1].t}</button><button data-go="${n}">Recommencer</button>${LECONS[n + 1].libre ? '' : `<button data-go="${LIBRE}">Navigation libre</button>`}</div>`);
+    if (l.chrono) { const nv = !record || L.t < record; if (nv) { record = L.t; garder('record', record); } x = duree(L.t) + (nv ? ', record !' : ` (record : ${duree(record)})`); } if (n === 5) x = shunts + (shunts > 1 ? ' demi-tours' : ' demi-tour'); menus.reussie(n, x);
   }
-  function chavire() { carte(s.holo ? `<h2>Chaviré</h2><p>Le balancier sous le vent s’est enfoncé et n’a plus porté. La prochaine fois, <b>choque l’écoute</b> dès qu’il plonge, et garde l’équipage du côté du vent.</p><div class=rang><button class=fort data-redresser>Redresser la pirogue</button><button data-menu>Menu</button></div>` : s.pahi ? `<h2>Chaviré</h2><p>Une coque a quitté l’eau et le vent a fini le travail. La prochaine fois, <b>choque les deux écoutes</b> dès que la coque au vent se soulève.</p><div class=rang><button class=fort data-redresser>Redresser la pirogue</button><button data-menu>Menu</button></div>` : `<h2>Chaviré</h2><p>Le vent a poussé plus fort que le poids posé sur le flotteur. La prochaine fois, <b>choque l’écoute</b> dès que le flotteur monte, ou envoie l’équipage vers lui.</p><div class=rang><button class=fort data-redresser>Redresser la pirogue</button><button data-menu>Leçons</button></div>`); }
-  $('carte').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
-    if ('meteo' in q) menuMeteo(); else if ('chap' in q) menuMeteo(+q.chap); else if ('fiche' in q) relancer(+q.fiche); else if ('finir' in q) { finFiche(); meteo.auto = true; meteo.choisir('alize', true); ciel.net(P); fermer(); joue = true; }
-    else if ('auto' in q) { finFiche(); meteo.auto = true; meteo.p.grains = TEMPS[meteo.id].grains; menuMeteo(); } else if ('temps' in q) { finFiche(); meteo.auto = false; meteo.choisir(q.temps, true); s.air = air; ciel.net(P); fermer(); joue = true; } else if ('heure' in q) { finFiche(); caler(+q.heure); ciel.net(P); fermer(); joue = true; }
-    else if ('echelle' in q) { mondeReel.vue.choisir(q.echelle); garder('tailleIles', q.echelle); if (!q.echelle) O.rythme = 30; titrer(); menu(); } else if ('approche' in q) { const a = mondeReel.approche(+q.approche); if (a) { prochain = { ...a, ms: O.ms }; commencer(n); } }   // essai des échelles
-    else if ('voir' in q) presenter(+q.voir); else if ('go' in q) { fiche = 0; commencer(+q.go, !!q.grande); } else if ('menu' in q) menu(); else if ('nuit' in q) trav.choisir(); else if ('reprendre' in q) { fermer(); joue = true; }
-    else if ('redresser' in q) { Object.assign(s, { chavire: false, gite: s.holo ? .2 : 0, dGite: 0, ecoute: 0, ecoute2: 0, vx: 0, vz: 0, equip: 1, shunt: 0, vire: 0 }); fermer(); joue = true; }
-  });
+  const chavire = () => menus.ouvrir('chavire');
+  // Ce que les menus (sources/interface/menus.js) lisent et demandent.
+  const pourMenus = {
+    $, garder, LECONS, BATEAUX, HEURES, VERSION, SOURCES, O, hhmm, reel: mondeReel, carte: carteEcran, montrer: (h, c) => carte(h, c), reprendre, enCours, changer,
+    get bateau() { return bateau; }, get choisi() { return choisi; }, get trav() { return trav; }, get meteo() { return meteo; }, get grande() { return grande; }, get fiche() { return fiche; }, get libre() { return !!LECONS[n]?.libre; }, get vent() { return forceVent; }, get faites() { return faites; }, get record() { return record; }, get aides() { return aides; }, get son() { return son; }, get voie() { return mondeReel.vue.voie; },
+    faitNuit: () => n === NUIT || !!LECONS[n]?.libre && !!meteo?.astre && O.sombre0(), km: I => { const d = POSITION.kmReels(P.x, P.z, Math.max(0, I.cote)); return d < 10 ? d.toFixed(1).replace('.', ',') : String(Math.round(d)); },
+    jouer(i, g) { fiche = 0; commencer(i, g); }, partirDe(d) { const ms = LECONS[n]?.libre && !fiche ? O.ms : 0; garder('depart', d); fiche = 0; prochain = { ...d, ms }; commencer(choisi.go, true); },
+    heure(h) { finFiche(); caler(h); ciel.net(P); }, temps(id) { finFiche(); meteo.auto = id === 'auto'; if (meteo.auto) meteo.p.grains = TEMPS[meteo.id].grains; else { meteo.choisir(id, true); s.air = air; ciel.net(P); } }, phenomene: f => relancer(f), finir() { finFiche(); meteo.auto = true; meteo.choisir('alize', true); ciel.net(P); reprendre(); },
+    taille(v) { mondeReel.vue.choisir(v); garder('tailleIles', v); if (!v) O.rythme = 30; }, approche(d) { const a = mondeReel.approche(d); if (a) { prochain = { ...a, ms: O.ms }; commencer(n); } },
+    redresser(moins) { Object.assign(s, { chavire: false, gite: s.holo ? .2 : 0, dGite: 0, ecoute: 0, ecoute2: 0, vx: 0, vz: 0, equip: 1, shunt: 0, vire: 0 }); if (moins) souffler([4, 6, 8, 10].filter(v => v < forceVent).pop() || 4); reprendre(); }
+  };
 
   // ---------- commandes ----------
   const touches = {}, tenus = {};
   const lancerShunt = () => { if (!joue) return; const r = refusVirage(s); if (r === 'non') return; if (r) { refus = r; refusT = 4; } else if (s.virer) lancerVire(s); else { s.shunt = 1e-6; shunts++; } };
   const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyQ', 'KeyE', 'KeyW', 'KeyS'];
-  addEventListener('keydown', e => { if (e.target.matches?.('input[type=range]') || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') { if (joue) menu(); else if ($('carte').querySelector('[data-reprendre]')) { fermer(); joue = true; } return; } if (!joue) return; if (JEU.includes(e.code)) { e.preventDefault(); touches[e.code] = 1; if (e.code === 'Space' && !e.repeat) lancerShunt(); } if (e.code === 'KeyC' && !e.repeat) recadrer(); });
+  addEventListener('keydown', e => { if (e.target.matches?.('input[type=range]') || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') { if (menus.aideOuverte || !joue) menus.echap(); else menu(); return; } if (!joue) return; if (JEU.includes(e.code)) { e.preventDefault(); touches[e.code] = 1; if (e.code === 'Space' && !e.repeat) lancerShunt(); } if (e.code === 'KeyC' && !e.repeat) recadrer(); });
   addEventListener('keyup', e => { delete touches[e.code]; }); addEventListener('blur', () => { for (const k in touches) delete touches[k]; for (const k in tenus) delete tenus[k]; });
   $('shunt').addEventListener('click', lancerShunt);
   for (const [id, k] of [['piste', 'ecoute'], ['piste2', 'ecoute2']]) ecran.fil($(id), () => s[k], v => { if (!s.shunt) s[k] = v; }, () => {});
@@ -151,7 +141,8 @@
   $('equipage').addEventListener('input', e => { s.equip = +e.target.value; s.equipAuto = $('auto').checked = false; }); $('equipage').addEventListener('pointerup', e => e.target.blur()); $('auto').addEventListener('change', e => { s.equipAuto = e.target.checked; });
   $('bMenu').onclick = menu; $('bMeteo').onclick = () => menuMeteo(); $('bVue').onclick = () => recadrer(); $('bAide').onclick = () => { aides = !aides; garder('aides', aides); etats(); }; $('bSon').onclick = () => { son = !son; garder('son', son); demarrerSon(); etats(); };
   const etats = () => { $('bAide').setAttribute('aria-pressed', aides); $('bSon').setAttribute('aria-pressed', son); }; etats();
-  const peindreVent = () => $('vents').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === forceVent)); $('vents').onclick = e => { const b = e.target.closest('button'); if (b) { forceVent = +b.dataset.v; if (meteo) { meteo.base = forceLibre = forceVent; meteo.paliers = null; } peindreVent(); } };
+  const peindreVent = () => $('vents').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === forceVent)); $('vents').onclick = e => { const b = e.target.closest('button'); if (b) souffler(+b.dataset.v); };
+  const souffler = v => { forceVent = v; if (meteo) { meteo.base = forceLibre = v; meteo.paliers = null; } peindreVent(); };
   const recadrer = () => { C.oa = C.oe = C.haut = C.lat = C.ciel = 0; C.di = 1; if (trav.enCours) trav.regarder(); };
   { const p = new Map(); let ec = 0; const v = $('vue');
     v.addEventListener('pointerdown', e => { v.setPointerCapture(e.pointerId); p.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
@@ -212,7 +203,7 @@
     const c = LECONS[n]?.et[L.e]; if (n === 4 && L.e === 0) return [r <= 72 ? 'Enfonce la rame, jusqu’à avoir le vent pile sur le côté' : r >= 118 ? 'Relève la rame pour revenir un peu vers le vent' : 'Bien en travers. Lâche toute l’écoute', 0];
     if (n === 4 && L.e === 1) return ['La pirogue est prête : touche « Changer de bout »', 0];
     if (n >= 5 && c?.c && !s.shunt) { const v = -ang(Math.atan2(c.c.x - s.x, -(c.c.z - s.z)) - s.ventDe) * s.bout / RAD; if (v < -56 && v > -170) return ['La bouée est maintenant à portée de l’autre bord : change de bout', 0]; if (v < 50 && r > 68) return ['Serre le vent pour monter : relève la rame et borde', 0]; }
-    if (n === 3 && s.equipAuto) return ['Ouvre ☰ et décoche « Équipage automatique » pour le déplacer toi-même', 1];
+    if (n === 3 && s.equipAuto) return ['Ouvre ☰ et éteins « Équipage » pour le déplacer toi-même', 1];
     if (n === 3) return [haut || frotte ? equipage : 'Flotteur à fleur d’eau : garde-le comme ça', haut ? 1 : 0];
     if (s.ecoute < reg.min - .04) return ['La voile bat : borde l’écoute', 1];
     if (s.ecoute > reg.max + .04) return ['Voile trop bordée, elle freine : choque un peu', 1];
@@ -282,7 +273,7 @@
       const T = l.et.length || 1; $('jauge').style.width = 100 * Math.min(1, (L.e + (L.e < T ? L.j : 0)) / T) + '%'; mettre('dist', ci ? Math.round(Math.hypot(ci.x - s.x, ci.z - s.z)) + ' m' : ''); mettre('chrono', l.chrono ? duree(L.t) : '');
       const [x, niv] = conseil(), dit = ecran.utile(x, niv, dt, { libre: seul, aides, force: !!s.shunt || !!s.vire || refusT > 0 }) ? x : ''; ditT += dt; if (dit !== dernierDit && (ditT > 1.6 || niv === 2 || s.shunt || refusT > 0)) { dernierDit = dit; ditT = 0; $('conseil').textContent = dit; $('conseil').dataset.n = niv; }
       ecran.reperes(aides, seul, L.t); ecran.manoeuvre(refusVirage(s) === '', !!s.shunt || !!s.vire || s.chavire, dt);
-      if (ecran.ouvert) { ecran.tiroir(nuit.O.sombre); mettre('heure', (l.libre && meteo ? hhmm(meteo.heure) + (fiche ? '' : ' · ' + TEMPS[meteo.id].nom) + ' · ' : l.nuit ? l.heure() + ' · ' : '') + `vent ${Math.round(s.vent * ND)} nœuds`); mettre('detail', !l.libre ? e.d : fiche ? PHENOMENES[fiche - 1][1] : [lu[0], grande ? mondeReel.texte() : ''].filter(Boolean).join('. ')); }
+      if (ecran.ouvert) { ecran.tiroir(nuit.O.sombre); const p0 = mondeReel.actif && !fiche && mondeReel.proches?.[0]; menus.etat({ heure: l.libre && meteo ? meteo.heure : l.nuit ? 21 : null, dit: l.libre && meteo ? hhmm(meteo.heure) : l.nuit ? l.heure() : '', vent: Math.round(s.vent * ND), lieu: p0 ? `${p0.n} ${pourMenus.km(p0)} km` : l.libre && meteo && !fiche ? TEMPS[meteo.id].nom : '', icone: p0 ? 'distance' : 'meteo', cap: l.nuit || l.libre && O.sombre0() ? (e?.d.match(/^Cap [^,]*, ([^.]+)\./) || [])[1] : Math.hypot(s.vx, s.vz) > .3 ? String(Math.round((Math.atan2(s.vx, -s.vz) / RAD + 360) % 360)).padStart(3, '0') + '°' : '' }); mettre('detail', !l.libre ? e.d : fiche ? PHENOMENES[fiche - 1][1] : [lu[0], grande && mondeReel.texteSeul() ? mondeReel.texte() : ''].filter(Boolean).join('. ')); }
     }
     mettre('vit', Math.max(0, s.m.u * ND).toFixed(1).replace('.', ','));
     const vert = aides && !s.shunt && !s.vire && s.m.reel > .3 && !(n === 4 && L.e < 2); for (const [a, b, c, v] of [['piste', 'poignee', 'vert', s.ecoute], ['piste2', 'poignee2', 'vert2', s.ecoute2]]) { if (c === 'vert2' && !s.pahi) break; ecran.poser($(b), $(a), v); ecran.zone($(c), $(a), vert ? reg.min - .03 : null, reg.max + .03); }
@@ -301,8 +292,8 @@
     if (au) { const c = au.c.currentTime, q = joue ? 1 : .35; au.vent.g.setTargetAtTime(.012 * s.m.va * .5 * q, c, .3); au.vent.f.setTargetAtTime(260 + s.m.va * 38, c, .4); au.eau.g.setTargetAtTime(borne(Math.abs(s.m.u) * .022, .006, .13) * q, c, .3); au.pluie.g.setTargetAtTime(ciel.actif ? ciel.etat.pluie * .09 * q : 0, c, .4); if (ciel.actif) for (const k of meteo.cellules) { const f = k.gronde; if (f && !f.fait && meteo.t - f.t > f.d / 340) { f.fait = 1; const v = borne(1.5 - f.d / 2600, .12, 1.2) * q, T = au.tonnerre.g; T.cancelScheduledValues(c); T.setTargetAtTime(v, c, .06); T.setTargetAtTime(v * .35, c + .5, .3); T.setTargetAtTime(v * .6, c + 1.1, .15); T.setTargetAtTime(0, c + 1.6, .9); } } au.bat.g.setTargetAtTime((s.m.alpha < 4 && !s.chavire ? .16 * (.5 + .5 * Math.sin(t * 22)) : 0) * q, c, .03); }
   }
   O.sombre0 = () => meteo.astre[1] < -.1;
-  const trav = creerTraversee({ nuit, monde, scene, C, carte, lire, garder, $, commencer, reel: mondeReel, index: NUIT, libre(nom, ms) { fiche = 0; prochain = { ...mouillage(nom), ms }; commencer(bateau.go, true); }, get s() { return s; }, get L() { return L; }, get bateau() { return bateau.id; } }); LECONS.push(trav.LECON); ecran.brancherCompas(() => trav.enCours);
-  window.essai = { nuit, monde, trav, reel: mondeReel, carte: carteEcran, P, caler, lireCiel, mouillage, set arret(v) { arret = v; }, get s() { return s; }, get reg() { return reg; }, get L() { return L; }, get n() { return n; }, get shunts() { return shunts; }, C, commencer, lancerShunt, get grande() { return grande; }, get fiche() { return fiche; }, lagon, get pir() { return pir; }, tour, calcul(dt) { const k = Math.ceil(dt * 60); for (let i = 0; i < k; i++) avancer(dt / k); t += dt; reg = bateau.regle(s.m.va, s.m.beta); }, rendu, LECONS, conseil, get meteo() { return meteo; }, ciel, iles: ilesM, voir: relancer, get air() { return air; }, cam };
+  const trav = creerTraversee({ nuit, monde, scene, C, carte: h => menus.traversee(h), lire, garder, $, commencer, reel: mondeReel, index: NUIT, libre(nom, ms) { fiche = 0; prochain = { ...mouillage(nom), ms }; commencer(choisi.go, true); }, get s() { return s; }, get L() { return L; }, get bateau() { return (joue ? bateau : choisi).id; } }); LECONS.push(trav.LECON); ecran.brancherCompas(() => trav.enCours); const menus = creerMenus(pourMenus);
+  window.essai = { menus, nuit, monde, trav, reel: mondeReel, carte: carteEcran, P, caler, lireCiel, mouillage, set arret(v) { arret = v; }, get s() { return s; }, get reg() { return reg; }, get L() { return L; }, get n() { return n; }, get shunts() { return shunts; }, C, commencer, lancerShunt, get grande() { return grande; }, get fiche() { return fiche; }, lagon, get pir() { return pir; }, tour, calcul(dt) { const k = Math.ceil(dt * 60); for (let i = 0; i < k; i++) avancer(dt / k); t += dt; reg = bateau.regle(s.m.va, s.m.beta); }, rendu, LECONS, conseil, get meteo() { return meteo; }, ciel, iles: ilesM, voir: relancer, get air() { return air; }, cam };
   commencer((BATEAUX.find(b => b.id === lire('bateau', '')) || BATEAUX[0]).go, false); for (const x of ['pointerdown', 'keydown']) addEventListener(x, demarrerSon, { once: true });   // le navigateur n'autorise le son qu'après un geste
   requestAnimationFrame(image);
 }
