@@ -1,8 +1,8 @@
-import cv2,numpy as np,potrace,json
+import sys,cv2,numpy as np,potrace,json
 from concurrent.futures import ProcessPoolExecutor
 INV=1
 K=15.  # pixels par unité de dessin (case 160 x 100)
-CO={(1,0):'#5f321b',(1,1):'#8a4b28',(1,2):'#a8521c',(1,3):'#dd7b2b',(2,0):'#e6c684',(2,1):'#d8b169',(3,0):'#8f5c30',(4,0):'#d3a267',(5,0):'#a8713d',(6,0):'#e9d6a4',(7,0):'#7d4726',(8,0):'#5b301b',(8,1):'#84502f',(9,0):'#1d1512',(10,0):'#b3261f',(10,1):'#e5392f',(11,0):'#c98d15',(11,1):'#ffc52e',(12,0):'#22458f',(12,1):'#3a6fd0',(13,0):'#147066',(13,1):'#23a392',(14,0):'#c9bb98',(14,1):'#fbf3dc',(15,0):'#dfe8ea',(16,0):'#22262b',(17,0):'#22262b'}
+CO={(1,0):'#5f321b',(1,1):'#8a4b28',(1,2):'#a8521c',(1,3):'#dd7b2b',(2,0):'#e6c684',(2,1):'#d8b169',(3,0):'#8f5c30',(4,0):'#d3a267',(5,0):'#a8713d',(6,0):'#e9d6a4',(7,0):'#b9783c',(8,0):'#5b301b',(8,1):'#84502f',(9,0):'#1d1512',(10,0):'#b3261f',(10,1):'#e5392f',(11,0):'#c98d15',(11,1):'#ffc52e',(12,0):'#22458f',(12,1):'#3a6fd0',(13,0):'#147066',(13,1):'#23a392',(14,0):'#c9bb98',(14,1):'#fbf3dc',(15,0):'#dfe8ea',(16,0):'#22262b',(17,0):'#22262b'}
 HOLO={(1,0):'#bda982',(1,1):'#f2e5c5',(2,0):'#d6342b',(2,1):'#f4e3bd'}
 EP={6:4,3:5,5:3,7:7,16:3,17:5}   # épaisseur minimale gardée aux pièces fines
 def lisse(M,s):return cv2.GaussianBlur(M.astype(np.float32),(0,0),s)>.5
@@ -43,5 +43,7 @@ def formes(b,v,petit=False):
 def job(a):return a,formes(a[0],a[1],a[1][0] in'256')
 if __name__=='__main__':
     sf={'camakau':'','pahi':'p','holopuni':'h'};J=[(b,v) for b,x in sf.items() for v in['0'+x,'1'+x,'3'+x,'4'+x,'2pres','2trav','2larg','5a','6a']]
+    if len(sys.argv)>1:J=[q for q in J if q[1][0]==sys.argv[1]]
     with ProcessPoolExecutor(3) as ex:R=[[*a,r] for a,r in ex.map(job,J)]
+    if len(sys.argv)>1:R=[q for q in json.load(open('formes.json')) if q[1][0]!=sys.argv[1]]+R
     json.dump(R,open('formes.json','w'));print(len(json.dumps(R))//1024,'ko')

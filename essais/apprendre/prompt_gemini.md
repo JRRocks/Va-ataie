@@ -17,7 +17,7 @@ FORMAT : grille de 2 colonnes, cases au format 16:10, coins arrondis, fond crèm
 
 LES 7 SCÈNES, dans l'ordre :
 1. Voile : la pirogue entière vue de trois quarts arrière, voile gonflée, îles hautes à l'horizon. Une flèche jaune montre qu'on tire la voile vers la pirogue.
-2. Rame : gros plan sur l'arrière. Un marin debout, penché, tient une longue rame de gouverne plongée dans l'eau. Une flèche jaune double, vers le haut et vers le bas, à côté.
+2. Rame : gros plan sur l'arrière, vu de profil. Un marin debout, buste droit, regarde vers l'avant. Il tient une longue rame de gouverne sur le côté : une main en haut du manche, à hauteur d'épaule, l'autre main à la hanche. La pelle est dans l'eau, derrière lui. Une flèche jaune double, vers le haut et vers le bas, à côté.
 3. Vent : vue de haut. Une flèche blanche du vent descend du haut de l'image, dans un secteur rouge transparent en forme de V où l'on ne peut pas naviguer. Trois pirogues autour : une qui remonte près du vent, voile serrée ; une en travers du vent, voile à demi ouverte ; une qui s'éloigne du vent, voile grande ouverte. Aucune pirogue dans le secteur rouge.
 4. Flotteur : la pirogue vue de l'arrière, un peu penchée. Le flotteur, à gauche, est juste au-dessus de l'eau. Deux marins se déplacent vers lui. Une flèche jaune vers la gauche.
 5. Demi-tour : la pirogue vue de côté, immobile. Les marins portent le pied de la voile d'un bout de la coque à l'autre, la voile est à mi-chemin. Une flèche jaune le long de la coque. La coque ne tourne pas : l'avant devient l'arrière.

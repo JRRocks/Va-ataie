@@ -32,8 +32,7 @@ def s0(b):
     t={'camakau':'M140 44Q136 66 119 75M119.500 64.500L118 75.500l11-.5','pahi':'M137 48Q136 67 121 77M122 66.500l-1.500 11 11-.5','holopuni':'M136 48Q134 68 115 76M116.500 65.500l-2 11 11 .3'}[b]
     return ciel()+nuage(26,15,.7)+nuage(140,20,.45)+ile(26,45,.66)+ile(142,45,.34,-1)+mer(44)+bat(b,'0'+sf[b])+ecume({'camakau':'M104 92q14 3 30 1M114 96.500q12 2 24 0','pahi':'M118 90q12 3 26 1M112 95q14 2 30 0','holopuni':'M112 89q12 3 26 1M112 94.500q14 2 28 0'}[b])+fl(t)
 def s1(b):
-    a={'camakau':'M143 64V34M137 40l6-7 6 7M137 58l6 7 6-7','pahi':'M147 66V36M141 42l6-7 6 7M141 60l6 7 6-7','holopuni':'M144 64V34M138 40l6-7 6 7M138 58l6 7 6-7'}[b]
-    return eau()+bat(b,'1'+sf[b])+ecume('M122 89q14 4 32 3M116 95q16 4 40 2')+fl(a)
+    return eau()+ecume('M4 84q12 3 26 1M0 91q16 3 34 1')+bat(b,'1'+sf[b])+fl('M15 50V16M8.500 23l6.500-7.500 6.500 7.500M8.500 43l6.500 7.500 6.500-7.500')
 def s2(b):
     z='<path d="M80 62L46-2h68z" fill="#f2382c" opacity=".88"/>'+(f'<path d="M80 62L46-2h68z" fill="none" stroke="{INK}" stroke-width="1.200"/>' if TR else '')
     s={'camakau':.72,'pahi':.66,'holopuni':.74}[b]
