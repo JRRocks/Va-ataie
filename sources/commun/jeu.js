@@ -21,27 +21,29 @@
   const ecran = creerAffichage($, nuit);
 
   // ---------- leçons ----------
+  // mene : ce que le joueur mène, le sujet de la leçon (v voile, r rame, e équipage, b changement de bout). L'équipage fait tout le reste : commandes cachées, réglées toutes seules.
+  // angle : cap tenu par l'équipage, en degrés par rapport au vent. Sans « mene », tout est au joueur.
   // Chaque étape : dit ce qu'il faut faire, et fait avancer sa jauge de 0 à 1.
   const tenir = (cond, dt, duree) => { L.j = borne(L.j + (cond ? dt : -dt * .5) / duree, 0, 1); return L.j >= 1; };
   const bienRegle = () => s.ecoute >= reg.min - .04 && s.ecoute <= reg.max + .04, reel = () => s.m.reel / RAD, pres = (q, r) => Math.hypot(q[0] - s.x, q[1] - s.z) < r;
   const LECONS = [
-    { t: 'L’écoute', r: 'Faire avancer la pirogue', intro: 'La voile est attachée à deux perches, la vergue et la bôme. L’<b>écoute</b> est la corde qui retient la bôme. Lâchée, la voile bat et ne pousse pas. Tirée (« bordée »), elle prend le vent. Trop bordée, elle freine. Le barreur tient le cap pour toi.',
+    { mene: 'v', t: 'L’écoute', r: 'Faire avancer la pirogue', intro: 'La voile est attachée à deux perches, la vergue et la bôme. L’<b>écoute</b> est la corde qui retient la bôme. Lâchée, la voile bat et ne pousse pas. Tirée (« bordée »), elle prend le vent. Trop bordée, elle freine.',
       init: { cap: 90 * RAD, vent: 6 }, et: [{ d: 'Borde l’écoute jusqu’à la zone verte, et atteins 5 nœuds', f: dt => tenir(s.m.u * ND > 5, dt, 2) }] },
-    { t: 'La rame de gouverne', r: 'Tenir un cap et tourner', intro: 'On dirige avec une longue <b>rame</b>, en appui contre la coque à l’arrière. <b>Enfonce-la</b> : la proue s’éloigne du vent. <b>Relève-la</b> : la proue va vers le vent. Plus la voile force, plus elle tourne la proue vers le vent : <b>enfonce davantage</b> pour rester droit. À l’arrêt, la pirogue ne tourne pas.',
+    { mene: 'r', t: 'La rame de gouverne', r: 'Tenir un cap et tourner', intro: 'On dirige avec une longue <b>rame</b>, en appui contre la coque à l’arrière. <b>Enfonce-la</b> : la proue s’éloigne du vent. <b>Relève-la</b> : la proue va vers le vent. Plus la voile force, plus elle tourne la proue vers le vent : <b>enfonce davantage</b> pour rester droit. À l’arrêt, la pirogue ne tourne pas.',
       init: { cap: 88 * RAD, vent: 6, ecoute: .3, vx: 2 }, b: [[118, -44], [118, -20], [232, 12], [232, 36], [345, -34], [345, -10]],
       et: [[118, -32, [0, 1]], [232, 24, [2, 3]], [345, -22, [4, 5]]].map((p, i) => ({ d: `Passe entre les bouées de la porte ${i + 1} sur 3`, c: { x: p[0], z: p[1], i: p[2] }, f: () => pres(p, 11.5) })) },
-    { t: 'Les allures', r: 'Régler la voile selon le vent', intro: 'Plus on va vers le vent, plus on borde. Plus on s’en éloigne, plus on lâche (« choque »). Dans le secteur rouge, face au vent, aucune voile ne pousse.',
+    { mene: 'v', angle: () => L.e ? 135 : 52, t: 'Les allures', r: 'Régler la voile selon le vent', intro: 'Plus on va vers le vent, plus on borde. Plus on s’en éloigne, plus on lâche (« choque »). Dans le secteur rouge, face au vent, aucune voile ne pousse.',
       init: { cap: 90 * RAD, vent: 6, ecoute: .3, vx: 2 }, et: [
-        { d: 'Remonte au près : pointe la proue juste au bord du secteur rouge, voile dans le vert', f: dt => tenir(reel() > 40 && reel() < 64 && bienRegle() && s.m.u > 1.3, dt, 6) },
-        { d: 'Redescends au largue, dos au vent, et choque l’écoute', f: dt => tenir(reel() > 112 && reel() < 165 && bienRegle(), dt, 6) }] },
-    { t: 'Le flotteur', r: 'Équilibrer avec l’équipage', intro: 'Le flotteur (<b>cama</b>) reste toujours <b>du côté du vent</b>. Il sert de contrepoids : le vent veut le soulever, l’équipage l’en empêche en s’asseyant dessus. <b>À fleur d’eau</b>, juste au-dessus, la pirogue va le plus vite. Plus bas, il frotte. Plus haut, la voile penche et perd de la force, puis on chavire.',
+        { d: 'La pirogue remonte vers le vent : borde à mesure, voile dans le vert', f: dt => tenir(reel() > 40 && reel() < 64 && bienRegle() && s.m.u > 1.3, dt, 6) },
+        { d: 'Elle s’éloigne du vent : choque à mesure, voile dans le vert', f: dt => tenir(reel() > 112 && reel() < 165 && bienRegle(), dt, 6) }] },
+    { mene: 'e', t: 'Le flotteur', r: 'Équilibrer avec l’équipage', intro: 'Le flotteur (<b>cama</b>) reste toujours <b>du côté du vent</b>. Il sert de contrepoids : le vent veut le soulever, l’équipage l’en empêche en s’asseyant dessus. <b>À fleur d’eau</b>, juste au-dessus, la pirogue va le plus vite. Plus bas, il frotte. Plus haut, la voile penche et perd de la force, puis on chavire.',
       init: { cap: 90 * RAD, vent: 8, ecoute: .2, equip: 1, equipAuto: false, vx: 2 }, et: [{ d: 'Vent frais. Déplace l’équipage pour amener le flotteur à fleur d’eau, et tiens-le là', f: dt => tenir(s.m.hauteur > -.01 && s.m.hauteur < .3, dt, 7) }] },
-    { t: 'Le changement de bout', r: 'Faire demi-tour sans virer', intro: 'Une pirogue ordinaire tourne et le vent change de côté. Ici c’est interdit : le flotteur passerait sous le vent. Alors on <b>échange l’avant et l’arrière</b>. L’équipage porte le pied de la voile à l’autre bout, le mât bascule, la rame change de place, et on repart dans l’autre sens.',
+    { mene: 'vb', angle: () => 95, t: 'Le changement de bout', r: 'Faire demi-tour sans virer', intro: 'Une pirogue ordinaire tourne et le vent change de côté. Ici c’est interdit : le flotteur passerait sous le vent. Alors on <b>échange l’avant et l’arrière</b>. L’équipage porte le pied de la voile à l’autre bout, le mât bascule, la rame change de place, et on repart dans l’autre sens.',
       init: { cap: 70 * RAD, vent: 6, ecoute: .35, vx: 2.4, equip: .3, pale: .6 }, et: [
-        { d: 'Mets-toi en travers du vent, puis lâche toute l’écoute', f: dt => tenir(reel() > 72 && reel() < 118 && s.ecoute < .1, dt, 1.2) },
+        { d: 'Lâche toute l’écoute', f: dt => tenir(reel() > 72 && reel() < 118 && s.ecoute < .1, dt, 1.2) },
         { d: 'Lance le changement de bout', f: () => shunts > 0 },
         { d: 'Borde l’écoute et repars : l’ancien arrière est devenu l’avant', f: dt => tenir(s.m.u * ND > 4 && !s.shunt, dt, 1.5) }] },
-    { t: 'Remonter au vent', r: 'Atteindre un point face au vent', intro: 'La bouée est droit dans le vent. On ne peut pas y aller directement : il faut monter en <b>zigzag</b>, au près, et changer de bout à chaque angle.',
+    { mene: 'rb', t: 'Remonter au vent', r: 'Atteindre un point face au vent', intro: 'La bouée est droit dans le vent. On ne peut pas y aller directement : il faut monter en <b>zigzag</b>, au près, et changer de bout à chaque angle.',
       init: { cap: 58 * RAD, vent: 6, ecoute: .5, vx: 2, ventDe: 0, equip: .3, pale: .6 }, b: [[0, -160]], et: [{ d: 'Rejoins la bouée au vent, en changeant de bout au moins une fois', c: { x: 0, z: -160 }, f: () => pres([0, -160], 13) && shunts > 0 }] },
     { t: 'Le tour du lagon', r: 'Tout ensemble, contre la montre', intro: 'Quatre bouées à toucher dans l’ordre. Le chronomètre part tout de suite. À toi de choisir la route.', chrono: true,
       init: { cap: 90 * RAD, vent: 6.5, ecoute: .3, vx: 2, equip: .4, pale: .6 }, b: [[150, -70], [190, 95], [-10, 115], [-75, -60]],
@@ -64,7 +66,7 @@
     { id: 'holopuni', go: HOLO, nom: 'Holopuni', dit: 'Hawaï, deux balanciers, une voile', vue: holopuni, neuf: nouveauHolo, bome: bomeHolo, regle: PHYSIQUE.reglageHolo, avance: PHYSIQUE.pasHolo, refus: refusVire, bouton: 'Virer de bord', eq: ['milieu', 'au vent'], aide: '↑ ↓ écoute · Espace virer', loin: 15, haut: .5 },
   ];
   let bateau = BATEAUX[0], choisi = bateau;   // choisi : pirogue du prochain départ (une leçon se fait toujours en camakau)
-  const avance = (s, dt) => bateau.avance(s, dt), refusVirage = s => bateau.refus(s);
+  const avance = (s, dt) => bateau.avance(s, dt), aMoi = x => !LECONS[n]?.mene || LECONS[n].mene.includes(x), refusVirage = s => bateau.refus(s);
   function habiller(b) {                             // pirogue affichée et commandes qui vont avec
     bateau = b; pir = b.vue; for (const q of BATEAUX) q.vue.racine.visible = q === b; document.body.classList.toggle('pahi', b.id === 'pahi');
     $('shuntN').textContent = b.bouton; $('eqA').textContent = b.eq[0]; $('eqB').textContent = b.eq[1];
@@ -77,8 +79,8 @@
   // Même leçon « navigation libre » pour les deux modes : g = true pour la Grande traversée, false pour le lagon, absent pour garder le mode.
   function commencer(i, g) {
     if (g != null) grande = g; if (!LECONS[i].libre) grande = false; n = i; const l = LECONS[i]; if (!l.nuit) trav.quitter(); habiller(l.nuit ? choisi : BATEAUX.find(b => b.go === i) || BATEAUX[0]); if (l.libre) retenir(bateau); s = bateau.neuf({ ...l.init }); if (l.libre) s.vent = forceVent; forceVent = s.vent; const v = l.init.vx || 0; s.vx = Math.sin(s.cap) * v; s.vz = -Math.cos(s.cap) * v; s.bome = s.bome2 = bateau.bome(s.ecoute); s.ecoute0 = s.ecoute; if (l.libre) entrerMeteo(); else { ciel.activer(false); mondeReel.activer(false); prochain = null; MER.lagon(); MER.niveau = 0; fiche = 0; } avance(s, 1e-4);
-    L = { e: 0, j: 0, t: 0 }; shunts = 0; refusT = 0; felicite = 0; monde.vide(); monde.poserBouees(l.b || []); C.oa = C.oe = C.haut = C.lat = C.ciel = 0; C.az = s.cap + Math.PI; if (l.libre) { viser(); if (!fiche && O.sombre0()) { C.oe = -.17; C.ciel = .2; } }
-    fermer(); joue = true; $('vents').hidden = !l.libre; $('auto').checked = s.equipAuto; $('jauge').parentElement.hidden = !!l.libre || !!l.sansJauge; titrer(); $('bMeteo').hidden = !l.libre; peindreVent(); demarrerSon(); $('vue').focus({ preventScroll: true });
+    L = { e: 0, j: 0, t: 0 }; shunts = 0; refusT = 0; felicite = 0; dernierDit = $('conseil').textContent = ''; ditT = 9; monde.vide(); monde.poserBouees(l.b || []); C.oa = C.oe = C.haut = C.lat = C.ciel = 0; C.az = s.cap + Math.PI; if (l.libre) { viser(); if (!fiche && O.sombre0()) { C.oe = -.17; C.ciel = .2; } }
+    fermer(); joue = true; $('vents').hidden = !l.libre; $('auto').checked = s.equipAuto; $('jauge').parentElement.hidden = !!l.libre || !!l.sansJauge; titrer(); $('bMeteo').hidden = !l.libre; for (const [c, x] of [['sansVoile', 'v'], ['sansRame', 'r'], ['sansEquipage', 'e']]) document.body.classList.toggle(c, !aMoi(x)); document.body.classList.toggle('leconEquipage', !!l.mene && aMoi('e')); peindreVent(); demarrerSon(); $('vue').focus({ preventScroll: true });
   }
   const titrer = () => { const l = LECONS[n]; $('titre').textContent = !l.libre ? l.t : fiche ? PHENOMENES[fiche - 1][0] : ''; };
   // ---------- navigation libre et Grande traversée : météo, ciel réel ----------
@@ -121,7 +123,7 @@
   // Ce que les menus (sources/interface/menus.js) lisent et demandent.
   const pourMenus = {
     $, garder, LECONS, BATEAUX, HEURES, VERSION, SOURCES, O, hhmm, reel: mondeReel, carte: carteEcran, montrer: (h, c) => carte(h, c), reprendre, enCours, changer,
-    get bateau() { return bateau; }, get choisi() { return choisi; }, get trav() { return trav; }, get meteo() { return meteo; }, get grande() { return grande; }, get fiche() { return fiche; }, get libre() { return !!LECONS[n]?.libre; }, get vent() { return forceVent; }, get faites() { return faites; }, get record() { return record; }, get aides() { return aides; }, get son() { return son; }, get voie() { return mondeReel.vue.voie; },
+    get n() { return n; }, get bateau() { return bateau; }, get choisi() { return choisi; }, get trav() { return trav; }, get meteo() { return meteo; }, get grande() { return grande; }, get fiche() { return fiche; }, get libre() { return !!LECONS[n]?.libre; }, get vent() { return forceVent; }, get faites() { return faites; }, get record() { return record; }, get aides() { return aides; }, get son() { return son; }, get voie() { return mondeReel.vue.voie; },
     faitNuit: () => n === NUIT || !!LECONS[n]?.libre && !!meteo?.astre && O.sombre0(), km: I => { const d = POSITION.kmReels(P.x, P.z, Math.max(0, I.cote)); return d < 10 ? d.toFixed(1).replace('.', ',') : String(Math.round(d)); },
     jouer(i, g) { fiche = 0; commencer(i, g); }, partirDe(d) { const ms = LECONS[n]?.libre && !fiche ? O.ms : 0; garder('depart', d); fiche = 0; prochain = { ...d, ms }; commencer(choisi.go, true); },
     heure(h) { finFiche(); caler(h); ciel.net(P); }, temps(id) { finFiche(); meteo.auto = id === 'auto'; if (meteo.auto) meteo.p.grains = TEMPS[meteo.id].grains; else { meteo.choisir(id, true); s.air = air; ciel.net(P); } }, phenomene: f => relancer(f), finir() { finFiche(); meteo.auto = true; meteo.choisir('alize', true); ciel.net(P); reprendre(); },
@@ -131,13 +133,13 @@
 
   // ---------- commandes ----------
   const touches = {}, tenus = {};
-  const lancerShunt = () => { if (!joue) return; const r = refusVirage(s); if (r === 'non') return; if (r) { refus = r; refusT = 4; } else if (s.virer) lancerVire(s); else { s.shunt = 1e-6; shunts++; } };
+  const lancerShunt = () => { if (!joue || !aMoi('b')) return; if (!aMoi('v') && refusVirage(s) === 'choque') { L.virer = true; return; } const r = refusVirage(s); if (r === 'non') return; if (r) { refus = r; refusT = 4; } else if (s.virer) lancerVire(s); else { s.shunt = 1e-6; shunts++; } };
   const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyQ', 'KeyE', 'KeyW', 'KeyS'];
   addEventListener('keydown', e => { if (e.target.matches?.('input[type=range]') || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') { if (menus.aideOuverte || !joue) menus.echap(); else menu(); return; } if (!joue) return; if (JEU.includes(e.code)) { e.preventDefault(); touches[e.code] = 1; if (e.code === 'Space' && !e.repeat) lancerShunt(); } if (e.code === 'KeyC' && !e.repeat) recadrer(); });
   addEventListener('keyup', e => { delete touches[e.code]; }); addEventListener('blur', () => { for (const k in touches) delete touches[k]; for (const k in tenus) delete tenus[k]; });
   $('shunt').addEventListener('click', lancerShunt);
-  for (const [id, k] of [['piste', 'ecoute'], ['piste2', 'ecoute2']]) ecran.fil($(id), () => s[k], v => { if (!s.shunt) s[k] = v; }, () => {});
-  ecran.fil($('pistePag'), () => s.pale, v => { if (!s.shunt && !s.vire) s.pale = Math.abs(v - .5) < .05 ? .5 : v; }, oui => { if (oui) tenus.pg = 1; else delete tenus.pg; });
+  for (const [id, k] of [['piste', 'ecoute'], ['piste2', 'ecoute2']]) ecran.fil($(id), () => s[k], v => { if (!s.shunt && aMoi('v')) s[k] = v; }, () => {});
+  ecran.fil($('pistePag'), () => s.pale, v => { if (!s.shunt && !s.vire && aMoi('r')) s.pale = Math.abs(v - .5) < .05 ? .5 : v; }, oui => { if (oui) tenus.pg = 1; else delete tenus.pg; });
   $('equipage').addEventListener('input', e => { s.equip = +e.target.value; s.equipAuto = $('auto').checked = false; }); $('equipage').addEventListener('pointerup', e => e.target.blur()); $('auto').addEventListener('change', e => { s.equipAuto = e.target.checked; });
   $('bMenu').onclick = menu; $('bMeteo').onclick = () => menuMeteo(); $('bVue').onclick = () => recadrer(); $('bAide').onclick = () => { aides = !aides; garder('aides', aides); etats(); }; $('bSon').onclick = () => { son = !son; garder('son', son); demarrerSon(); etats(); };
   const etats = () => { $('bAide').setAttribute('aria-pressed', aides); $('bSon').setAttribute('aria-pressed', son); }; etats();
@@ -194,23 +196,22 @@
     if (s.pahi) return conseilPahi(); if (s.holo) return conseilHolo();
     const m = s.m, r = reel(), h = n === 3 || n >= 5;
     if (s.chavire) return ['La pirogue chavire', 2];
-    if (s.shunt) { const p = s.shunt; return [p < .14 ? 'L’écoute est lâchée, la voile se vide' : p < .4 ? 'On porte le pied de la voile vers le milieu, le mât se redresse' : p < .62 ? 'Le mât bascule vers l’autre bout : « Tuku ! »' : p < .86 ? 'Pied de voile calé. La rame passe à l’autre bout' : 'L’arrière est devenu l’avant : prépare-toi à border', 0]; }
+    if (s.shunt) { const p = s.shunt; return [p < .14 ? 'L’écoute est lâchée, la voile se vide' : p < .4 ? 'On porte le pied de la voile vers le milieu, le mât se redresse' : p < .62 ? 'Le mât bascule vers l’autre bout : « Tuku ! »' : p < .86 ? 'Pied de voile calé. La rame passe à l’autre bout' : 'L’arrière est devenu l’avant : ' + (aMoi('v') ? 'prépare-toi à border' : 'l’équipage reprend la voile'), 0]; }
     if (refusT > 0) return [{ abats: 'Trop face au vent pour changer de bout : éloigne la proue du secteur rouge', lofe: 'Trop dos au vent pour changer de bout : remets-toi en travers du vent', choque: 'Lâche d’abord l’écoute, sinon la voile emporte l’équipage' }[refus], 1];
-    if (m.contre) return ['Pris à contre : le vent vient du mauvais côté. Lâche l’écoute et attends, le flotteur va se replacer au vent', 2];
-    if (s.gite > 19 * RAD) return ['Le flotteur monte trop : choque l’écoute, vite !', 2];
+    if (m.contre) return ['Pris à contre : le vent vient du mauvais côté. ' + (aMoi('v') ? 'Lâche l’écoute et attends' : 'Attends') + ', le flotteur va se replacer au vent', 2];
+    if (s.gite > 19 * RAD && (aMoi('v') || aMoi('e'))) return ['Le flotteur monte trop : ' + (aMoi('v') ? 'choque l’écoute, vite !' : 'envoie l’équipage vers lui, vite !'), 2];
     const haut = s.m.hauteur > .3, frotte = s.m.hauteur < -.01, coince = frotte && s.equip < .03, equipage = haut ? 'Flotteur trop haut, la voile penche : écarte l’équipage vers le flotteur' : 'Le flotteur frotte l’eau : ramène l’équipage vers la coque';
-    if (r < 36) return [s.m.u < .6 ? 'Arrêtée face au vent : lâche l’écoute, elle va dériver et se remettre en travers' : 'Trop face au vent : enfonce la rame pour éloigner la proue', 1];
-    const c = LECONS[n]?.et[L.e]; if (n === 4 && L.e === 0) return [r <= 72 ? 'Enfonce la rame, jusqu’à avoir le vent pile sur le côté' : r >= 118 ? 'Relève la rame pour revenir un peu vers le vent' : 'Bien en travers. Lâche toute l’écoute', 0];
+    if (r < 36 && (aMoi('r') || s.m.u < .6 && aMoi('v'))) return [s.m.u < .6 ? 'Arrêtée face au vent : ' + (aMoi('v') ? 'lâche l’écoute' : 'attends') + ', elle va dériver et se remettre en travers' : 'Trop face au vent : enfonce la rame pour éloigner la proue', 1];
+    const c = LECONS[n]?.et[L.e]; if (n === 4 && L.e === 0) return [r <= 72 || r >= 118 ? 'L’équipage met la pirogue en travers du vent' : 'Bien en travers. Lâche toute l’écoute', 0];
     if (n === 4 && L.e === 1) return ['La pirogue est prête : touche « Changer de bout »', 0];
-    if (n >= 5 && c?.c && !s.shunt) { const v = -ang(Math.atan2(c.c.x - s.x, -(c.c.z - s.z)) - s.ventDe) * s.bout / RAD; if (v < -56 && v > -170) return ['La bouée est maintenant à portée de l’autre bord : change de bout', 0]; if (v < 50 && r > 68) return ['Serre le vent pour monter : relève la rame et borde', 0]; }
-    if (n === 3 && s.equipAuto) return ['Ouvre ☰ et éteins « Équipage » pour le déplacer toi-même', 1];
+    if (n >= 5 && c?.c && !s.shunt) { const v = -ang(Math.atan2(c.c.x - s.x, -(c.c.z - s.z)) - s.ventDe) * s.bout / RAD; if (v < -56 && v > -170) return ['La bouée est maintenant à portée de l’autre bord : change de bout', 0]; if (v < 50 && r > 68) return ['Serre le vent pour monter : relève la rame' + (aMoi('v') ? ' et borde' : ''), 0]; }
     if (n === 3) return [haut || frotte ? equipage : 'Flotteur à fleur d’eau : garde-le comme ça', haut ? 1 : 0];
-    if (s.ecoute < reg.min - .04) return ['La voile bat : borde l’écoute', 1];
-    if (s.ecoute > reg.max + .04) return ['Voile trop bordée, elle freine : choque un peu', 1];
-    if (n === 2 && L.e === 0 && r >= 64) return ['Relève la rame pour aller vers le vent, et borde à mesure', 0];
-    if (n === 2 && L.e === 1 && r <= 112) return ['Enfonce la rame pour t’éloigner du vent, et choque à mesure', 0];
-    if (n && s.m.u > 1 && s.m.reel < 75 * RAD && s.giration * s.bout > .05 && s.pale > .3 && s.pale < .75) return ['La voile tourne la proue vers le vent : enfonce un peu la rame', 0];
-    if (s.equipAuto ? haut : haut || frotte && !coince) return [equipage, haut ? 1 : 0];
+    if (aMoi('v') && s.ecoute < reg.min - .04) return ['La voile bat : borde l’écoute', 1];
+    if (aMoi('v') && s.ecoute > reg.max + .04) return ['Voile trop bordée, elle freine : choque un peu', 1];
+    if (n === 2 && L.e === 0 && r >= 64) return ['Elle remonte vers le vent : borde à mesure', 0];
+    if (n === 2 && L.e === 1 && r <= 112) return ['Elle s’éloigne du vent : choque à mesure', 0];
+    if (aMoi('r') && s.m.u > 1 && s.m.reel < 75 * RAD && s.giration * s.bout > .05 && s.pale > .3 && s.pale < .75) return ['La voile tourne la proue vers le vent : enfonce un peu la rame', 0];
+    if (aMoi('e') && (s.equipAuto ? haut : haut || frotte && !coince)) return [equipage, haut ? 1 : 0];
     if (!frotte) return ['Flotteur à fleur d’eau : vitesse maximale', 0];
     return ['Bon réglage, la voile pousse bien', 0];
   }
@@ -236,14 +237,26 @@
 
   // ---------- déroulé ----------
   let dernierDit = '', ditT = 9;
+  // Leçon : l'équipage tient ce qui n'est pas le sujet, avec les mêmes commandes que le joueur.
+  function equipageAide(dt) {
+    const l = LECONS[n]; s.equipAuto = !aMoi('e'); if (s.shunt || s.chavire) { L.virer = false; return; }
+    if (!aMoi('r')) {                                // la rame : cap de départ, ou angle au vent demandé, rejoint doucement pour laisser le temps de régler la voile
+      const but = l.angle ? s.ventDe - s.bout * l.angle() * RAD : l.init.cap; if (L.cap == null || L.bout !== s.bout) { L.cap = s.cap; L.bout = s.bout; } L.cap += borne(ang(but - L.cap), -dt * 9 * RAD, dt * 9 * RAD);
+      s.pale += borne(borne(.5 - .5 * s.bout * borne(ang(L.cap - s.cap) * 4 - s.giration * 2, -1, 1), 0, 1) - s.pale, -dt * 1.4, dt * 1.4);
+    }
+    if (!aMoi('v')) {                                // la voile : réglage idéal, lâchée face au vent ou pour changer de bout
+      const r = refusVirage(s); if (L.virer && r !== 'choque') { L.virer = false; if (!r) { s.shunt = 1e-6; shunts++; return; } }
+      const x = L.virer || s.m.contre || reel() < 36 || s.gite > 17 * RAD ? 0 : reg.ideal; s.ecoute += borne(x - s.ecoute, -dt * .6, dt * .3);
+    }
+  }
   function avancer(dt) {
-    const pl = (touches.KeyS ? 1 : 0) - (touches.KeyW ? 1 : 0);
-    if (tenus.pg || pl) L.main = 1;                // le joueur prend la rame : le barreur ne corrige plus
-    if (n === 0 && !L.main && window.__barre == null) s.pale += borne(.5 - .5 * s.bout * borne(ang(LECONS[0].init.cap - s.cap) * 4 - s.giration * 3, -1, 1) - s.pale, -dt, dt);
+    const pl = aMoi('r') ? (touches.KeyS ? 1 : 0) - (touches.KeyW ? 1 : 0) : 0;
+    if (LECONS[n]?.mene) equipageAide(dt);
+    if (!aMoi('r') && window.__barre == null);
     else if (window.__barre == null && LECONS[n]?.barreur?.(s, tenus.pg || pl, dt)); else if (window.__barre != null) s.pale += borne(.5 - .5 * window.__barre * s.bout - s.pale, -dt * 1.8, dt * 1.8); else if (!s.shunt && !s.vire) s.pale = borne(s.pale + pl * dt * .6, 0, 1);
-    if (!s.shunt) s.ecoute = borne(s.ecoute + ((touches.ArrowDown ? 1 : 0) - (touches.ArrowUp ? 1 : 0)) * dt * .45, 0, 1);
+    if (!s.shunt && aMoi('v')) s.ecoute = borne(s.ecoute + ((touches.ArrowDown ? 1 : 0) - (touches.ArrowUp ? 1 : 0)) * dt * .45, 0, 1);
     if (s.pahi) s.ecoute2 = borne(s.ecoute2 + ((touches.ArrowDown || touches.ArrowRight ? 1 : 0) - (touches.ArrowUp || touches.ArrowLeft ? 1 : 0)) * dt * .45, 0, 1);
-    const eq = (touches.KeyE ? 1 : 0) - (touches.KeyQ ? 1 : 0); if (eq) { s.equipAuto = $('auto').checked = false; s.equip = borne(s.equip + eq * dt * .5, 0, 1); }
+    const eq = !aMoi('e') ? 0 : (touches.KeyE ? 1 : 0) - (touches.KeyQ ? 1 : 0); if (eq) { s.equipAuto = $('auto').checked = false; s.equip = borne(s.equip + eq * dt * .5, 0, 1); }
     const l = LECONS[n]; if (l?.libre && meteo) avancerMeteo(dt); else { s.ventDe = l?.ventDe ? l.ventDe(L.t) : l && (l.libre || l.chrono) ? Math.sin(t * .021) * .1 : 0; const f = l?.libre ? forceVent : l ? l.init.vent : 6; s.vent += (f * (1 + (n === 3 || l?.libre ? .05 : .03) * Math.sin(t * .37) * Math.sin(t * .13 + 1)) - s.vent) * Math.min(1, dt * .5); MER.pas(dt, s.x, s.z); }
     avance(s, dt); if (s.vientDeShunter) s.vientDeShunter = false;
     if (mondeReel.actif) { mondeReel.pas(s, dt); const a = s.x - P.x, b = s.z - P.z; meteo.suivre(decX - a, decZ - b); decX = a; decZ = b; ciel.W.dec.value.set(a, b); } else for (const o of monde.obstacles) { const x = s.x - o[0], z = s.z - o[1], q = Math.hypot(x, z); if (q < o[2]) { s.x = o[0] + x / q * o[2]; s.z = o[1] + z / q * o[2]; s.vx *= .9; s.vz *= .9; } }
@@ -272,7 +285,7 @@
       const but = felicite > 0 ? 'Réussi !' : !l.libre ? (l.nuit ? e.d.replace(/^Cap [^.]*\. (?=\S)/, '') : e.d) : colle ? mondeReel.texte() : fiche ? (L.t < 14 ? PHENOMENES[fiche - 1][1] : '') : lu[1] ? lu[0] : ''; mettre('but', but); $('but').dataset.n = fiche ? 0 : lu[1];
       const T = l.et.length || 1; $('jauge').style.width = 100 * Math.min(1, (L.e + (L.e < T ? L.j : 0)) / T) + '%'; mettre('dist', ci ? Math.round(Math.hypot(ci.x - s.x, ci.z - s.z)) + ' m' : ''); mettre('chrono', l.chrono ? duree(L.t) : '');
       const [x, niv] = conseil(), dit = ecran.utile(x, niv, dt, { libre: seul, aides, force: !!s.shunt || !!s.vire || refusT > 0 }) ? x : ''; ditT += dt; if (dit !== dernierDit && (ditT > 1.6 || niv === 2 || s.shunt || refusT > 0)) { dernierDit = dit; ditT = 0; $('conseil').textContent = dit; $('conseil').dataset.n = niv; }
-      ecran.reperes(aides, seul, L.t); ecran.manoeuvre(refusVirage(s) === '', !!s.shunt || !!s.vire || s.chavire, dt);
+      ecran.reperes(aides, seul, L.t); ecran.manoeuvre(aMoi('b') && (refusVirage(s) === '' || !aMoi('v') && refusVirage(s) === 'choque'), !!s.shunt || !!s.vire || s.chavire, dt);
       if (ecran.ouvert) { ecran.tiroir(nuit.O.sombre); const p0 = mondeReel.actif && !fiche && mondeReel.proches?.[0]; menus.etat({ heure: l.libre && meteo ? meteo.heure : l.nuit ? 21 : null, dit: l.libre && meteo ? hhmm(meteo.heure) : l.nuit ? l.heure() : '', vent: Math.round(s.vent * ND), lieu: p0 ? `${p0.n} ${pourMenus.km(p0)} km` : l.libre && meteo && !fiche ? TEMPS[meteo.id].nom : '', icone: p0 ? 'distance' : 'meteo', cap: l.nuit || l.libre && O.sombre0() ? (e?.d.match(/^Cap [^,]*, ([^.]+)\./) || [])[1] : Math.hypot(s.vx, s.vz) > .3 ? String(Math.round((Math.atan2(s.vx, -s.vz) / RAD + 360) % 360)).padStart(3, '0') + '°' : '' }); mettre('detail', !l.libre ? e.d : fiche ? PHENOMENES[fiche - 1][1] : [lu[0], grande && mondeReel.texteSeul() ? mondeReel.texte() : ''].filter(Boolean).join('. ')); }
     }
     mettre('vit', Math.max(0, s.m.u * ND).toFixed(1).replace('.', ','));
