@@ -22,8 +22,9 @@ function creerPahi(scene, T) {
     const w = piece(v, mat, g); w.frustumCulled = false; return { g, uni, w, z, bout: v3(0, 1.4, i ? -1.62 : -1.68), pt: v3(0, 0, 0), creux: 1 };
   });
 
-  // rame liée au milieu de la traverse 6 : elle pivote sur son lien, enfoncée ou relevée
-  const LIEN = v3(0, .87, -3.35), rame = new THREE.Group(); rame.position.copy(LIEN); corps.add(rame); piece('rame', T.bois(0x6e4024, [16, 8, 3]), rame).position.copy(LIEN).negate();
+  // rame tenue debout (demande du 2027-01-03) : elle bascule autour du haut du manche et passe derrière la traverse 6. Allongée de 35 % : celle du modèle est trop courte pour atteindre l'eau dans cette tenue.
+  const TETE = v3(0, 2.1, -2.58), LONG = 1.35, PENTE_RAME = 45, rame = new THREE.Group(); rame.position.copy(TETE); rame.scale.setScalar(LONG); corps.add(rame);
+  { const m = piece('rame', T.bois(0x6e4024, [16, 8, 3]), rame), q = m.geometry.attributes.position, h = v3(0, -9, 0); for (let i = 0; i < q.count; i++) if (q.getY(i) > h.y) h.set(q.getX(i), q.getY(i), q.getZ(i)); m.position.copy(h).negate(); }
 
   // cordages fixes
   const fixe = (a, b, r = .011) => T.corde(r, corps)(a, b);
@@ -50,20 +51,17 @@ function creerPahi(scene, T) {
         const c = -b * bo > 0 ? -1 : 1; q.creux += (c - q.creux) * Math.min(1, dt * 4); q.w.scale.x = Math.abs(q.creux) < .05 ? .05 * (q.creux < 0 ? -1 : 1) : q.creux;   // le creux passe du côté sous le vent
         q.uni.batt.value += (faseye - q.uni.batt.value) * Math.min(1, dt * 5); q.uni.t.value = t + i; q.g.updateMatrix(); q.pt.copy(q.bout).applyMatrix4(q.g.matrix); PONT[i].x = -.6 * co; ecoutes[i](q.pt, PONT[i]);
       });
-      const cible = s.pale < .5 ? mel(24, 45, s.pale * 2) : mel(45, 66, s.pale * 2 - 1); incl += (cible * RAD - incl) * Math.min(1, dt * 5); rame.rotation.x = 45 * RAD - incl; rame.updateMatrix();
+      incl += (mel(32, 55, s.pale) * RAD - incl) * Math.min(1, dt * 5); rame.rotation.x = PENTE_RAME * RAD - incl; rame.updateMatrix();
       couvercle.visible = !s.chavire;
       // plumes : direction du vent apparent dans le repère de la coque
       const w = s.m.beta || 0, wx = b * Math.sin(w), wz = -Math.cos(w); plumes.forEach(({ q, b: L }, i) => { va.set(q[0], q[1], q[3] + q[2]); const l = q[4] / L.length; L.forEach((f, j) => { const o = Math.sin(t * 5 - j * .8 + i) * .28; vb.set(va.x + (wx + wz * o) * l * .8, va.y - l * (.75 - .05 * j), va.z + (wz - wx * o) * l * .8); f(va, vb); va.copy(vb); }); });
       // équipage du côté du vent
       const xe = mel(.35, 2, s.equip) * co; le1.position.set(xe, Math.abs(xe) > .69 ? .715 : .77, 1.567); le2.position.set(xe, Math.abs(xe) > .69 ? .72 : .77, -1.18); le1.rotation.y = le2.rotation.y = co > 0 ? -Math.PI / 2 : Math.PI / 2;
       ec1.position.set(.48 * co, .77, -.35); ec1.rotation.y = -.5 * co; ec2.position.set(.5 * co, .77, -1.95); ec2.rotation.y = -.4 * co;
-      const hx = Math.cos(incl) * .7, hy = Math.sin(incl) * .7;
-      barreur.position.set(.2 * co, .77, -2.42); barreur.rotation.y = Math.PI + .5 * co; barreur.buste.rotation.x = mel(1.2, .55, borne((hy - .28) / .36, 0, 1)); barreur.updateMatrix(); barreur.buste.updateMatrix();
-      mx.copy(barreur.matrix).invert(); this.prise = 0;
-      for (const [ha, ba, e] of bras) {
-        h1.set(e * .19, .44, .02).applyMatrix4(barreur.buste.matrix); const k = e * co > 0 ? .8 : .66; h2.set(0, LIEN.y + hy * k / .7, LIEN.z + hx * k / .7).applyMatrix4(mx);
-        d.copy(h2).sub(h1); this.prise = Math.max(this.prise, d.length() / (T.BR_H + T.BR_B)); const A = T.BR_H, B = T.BR_B, l = Math.min(d.length(), A + B - .004); d.normalize(); const c = (l * l + A * A - B * B) / (2 * l), r = Math.sqrt(Math.max(0, A * A - c * c)); X.set(e * .6, -1, 0); X.addScaledVector(d, -X.dot(d)).normalize(); h2.copy(h1).addScaledVector(d, l); X.multiplyScalar(r).add(h1).addScaledVector(d, c); T.poser(ha, h1, X); T.poser(ba, X, h2);
-      }
+      // barreur debout, regard vers l'avant. Quand le vent change de bord, il fait le tour du manche par l'avant et échange ses mains.
+      const q = (1 - co) / 2, en = borne((incl / RAD - 32) / 23, 0, 1);
+      barreur.position.set(.3 * co, .8, TETE.z + mel(-.36, .32, Math.sin(Math.PI * q))); barreur.rotation.y = -2 * Math.PI * q - .1 * co; barreur.buste.rotation.set(mel(.22, .06, en), -co * mel(.62, .38, en), co * mel(.04, .1, en)); barreur.updateMatrix(); barreur.buste.updateMatrix();
+      mx.copy(barreur.matrix).invert().multiply(rame.matrix); mx.scale(vb.set(1 / LONG, 1 / LONG, 1 / LONG)); this.prise = T.tenir(bras, barreur, mx, PENTE_RAME * RAD, co);
     }
   };
 }

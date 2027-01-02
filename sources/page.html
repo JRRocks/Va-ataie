@@ -101,6 +101,7 @@ body #grande .bas .t,body #grande .bas .f{display:grid;grid-template-columns:1fr
  #tiroir{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:12px;width:min(440px,56vw);border-radius:22px;padding:14px 12px}body #grande .bas{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:12px;width:min(400px,48vw);border-radius:22px;padding:12px}#aideM>div{margin:auto;border-radius:22px}
 }
 @media(max-height:480px) and (min-width:640px){
+ .m.e-lecons .deux>.des{position:absolute;left:0;bottom:28px;height:auto;aspect-ratio:16/10;transform:translateY(18%)}.m.e-lecons .deux>span{position:relative;margin-top:auto}
  .m.e-lecons .bp{display:flex;align-items:center;justify-content:center;gap:6px}.m.e-lecons .bp svg{height:42px;width:60px}.m .papier{gap:9px}.m .papier h1{font-size:28px}
  .m .un,.m .fete{max-width:none;grid-template-columns:1fr 1fr;align-items:center;gap:8px}.m .un .ciel,.m .medaille{grid-row:1/9;align-self:center}.m .un>:not(.ciel),.m .fete>:not(.medaille):not(.rayons){grid-column:2}.m .fete{padding-inline:5%}.m .fete h1{font-size:34px}.m .pan{gap:8px;padding:10px 12px}.m .ec{max-height:80px}.m .cn{max-height:150px}.m .nu{gap:6px}.m .nu .large{min-height:46px}.m .nu .tg{min-height:46px}.m .niv .tu{min-height:80px}.m .le{grid-auto-rows:minmax(120px,1fr)}.m .bp svg{max-height:84px}.m .ronds{gap:4px}.m .ronds .ro i{height:58px}.m .arc{height:118px}.m .arc i{width:40px;height:40px}
  #tiroir{max-height:calc(100dvh - 24px);gap:8px;padding:10px 12px}#tiroir .tg,#tiroir .bt{min-height:52px;padding:4px 2px}
@@ -162,6 +163,7 @@ body #grande .bas .t,body #grande .bas .f{display:grid;grid-template-columns:1fr
 <script>@@commun/pahi.js@@</script>
 <script>@@commun/holopuni.js@@</script>
 <script>@@interface/affichage.js@@</script>
+<script>@@interface/lecons_dessins.js@@</script>
 <script>@@interface/dessins.js@@</script>
 <script>@@interface/phenomenes_vues.js@@</script>
 <script>@@interface/menus.js@@</script>

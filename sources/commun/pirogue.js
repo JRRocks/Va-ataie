@@ -39,13 +39,14 @@ function creerPirogue(scene) {
   const racine = new THREE.Group(), corps = new THREE.Group(); racine.rotation.order = 'YXZ'; corps.position.y = -.34; racine.add(corps); scene.add(racine);
   const gMat = new THREE.Group(), gGree = new THREE.Group(), gPag = new THREE.Group(), gManche = new THREE.Group();
   gMat.position.copy(O); gGree.matrixAutoUpdate = false; corps.add(gMat, gGree, gPag); gPag.add(gManche); const gCoul = new THREE.Group(); gManche.add(gCoul); let glisse = 0;
-  const PX = -.395, POIGNEE = v3(0, 1.9, -1.35); gPag.position.set(PX, 0, 0); gManche.position.copy(POIGNEE);
+  // rame tenue debout (demande du 2027-01-03) : le haut du manche est un point fixe devant le barreur, la rame bascule autour. gPag : bout de la pirogue, gManche : écart à la coque, gCoul : bascule.
+  const PX = -.36, TETE = v3(0, -9, 0), PENTE_RAME = 35.2; gPag.position.set(PX, 0, 0); gManche.position.set(0, 2.38, -.86);
   for (const [n, q] of Object.entries(MODELE.g)) {
     const p = deco(q.p, Int16Array), f = new Float32Array(p.length); for (let i = 0; i < p.length; i++) f[i] = p[i] / MODELE.pas;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', new THREE.BufferAttribute(deco(q.n, Int8Array), 3, true)); g.setIndex(new THREE.BufferAttribute(deco(q.i, Uint16Array), 1));
     const m = new THREE.Mesh(g, MAT[n]); m.castShadow = m.receiveShadow = true;
     if (n === 'mat') { m.position.copy(O).negate(); gMat.add(m); } else if (n === 'voile' || n === 'espars') { m.frustumCulled = false; gGree.add(m); }
-    else if (n === 'pagaie') { m.position.set(-PX, 0, 0).sub(POIGNEE); gCoul.add(m); } else corps.add(m);
+    else if (n === 'pagaie') { for (let i = 0; i < f.length; i += 3) if (f[i + 1] > TETE.y) TETE.set(f[i], f[i + 1], f[i + 2]); m.position.copy(TETE).negate(); gCoul.add(m); } else corps.add(m);
   }
 
   // cale au sec : ce couvercle invisible, sous le plat-bord, empêche l'eau du lagon de se dessiner dans la coque
@@ -86,12 +87,24 @@ function creerPirogue(scene) {
   for (const q of bras) barreur.add(q[0], q[1]);
   const X2 = v3(0, 0, 0), D2 = v3(0, 0, 0), poser = (q, a, b) => { D2.copy(b).sub(a); q.position.copy(a).addScaledVector(D2, .5); q.quaternion.setFromUnitVectors(HAUT, D2.normalize()); };
 
+  // Bras du barreur debout. M : du manche (origine en haut, pente d'origine) au corps du barreur. cote : +1 main haute à gauche, -1 à droite. Renvoie l'étirement du bras le plus tendu (1 = tendu à fond).
+  const E1 = v3(0, 0, 0), E2 = v3(0, 0, 0), ED = v3(0, 0, 0), EX = v3(0, 0, 0);
+  function tenir(bras, barreur, M, pente, cote) {
+    let prise = 0;
+    for (const [ha, ba, e] of bras) {
+      const w = lisse((e * cote + 1) / 2), l0 = mel(.66, .05, w); E1.set(e * .19, .44, .02).applyMatrix4(barreur.buste.matrix); E2.set(0, -Math.sin(pente) * l0, -Math.cos(pente) * l0).applyMatrix4(M);   // épaule, puis main
+      ED.copy(E2).sub(E1); prise = Math.max(prise, ED.length() / (BR_H + BR_B)); const l = Math.min(ED.length(), BR_H + BR_B - .004); ED.normalize(); const c = (l * l + BR_H * BR_H - BR_B * BR_B) / (2 * l), r = Math.sqrt(Math.max(0, BR_H * BR_H - c * c));
+      EX.set(e * mel(.5, 1, w), mel(-.6, -.95, w), mel(-1, .1, w)); EX.addScaledVector(ED, -EX.dot(ED)).normalize(); E2.copy(E1).addScaledVector(ED, l); EX.multiplyScalar(r).add(E1).addScaledVector(ED, c); poser(ha, E1, EX); poser(ba, EX, E2);
+    }
+    return prise;
+  }
+
   const T = v3(0, 0, 0), F = v3(0, 0, 0), A = v3(0, 0, 0), d = v3(0, 0, 0), M = new THREE.Matrix4(), B = v3(0, 0, 0), X = v3(1, 0, 0), h1 = v3(0, 0, 0), h2 = v3(0, 0, 0);
   const HM = v3(.06, 4.6, 1.29), BR = v3(2.5, .95, 0), BR2 = v3(1.95, 1, 0); let batt = 0;
   const angle = s => s.bout < 0 ? Math.PI - s.cap : -s.cap;
 
   return {
-    outils: { bois, deco, natte, corde, marin, poser, uni, BR_H, BR_B },
+    outils: { bois, deco, natte, corde, marin, poser, tenir, uni, BR_H, BR_B },
     racine, angle, lumiere(vue) { uni.solV.value.copy(SOLEIL).transformDirection(vue).multiplyScalar(SOLEIL.force ?? 1); },
     maj(s, t, dt) {
       const b = s.bout, p = s.shunt, q = lisse((p - .14) / .5), a = lisse((p - .56) / .3), e = b * (1 - 2 * q), rond = Math.sin(Math.PI * q);
@@ -109,20 +122,17 @@ function creerPirogue(scene) {
       B.copy(B0).applyMatrix4(gGree.matrix); h1.copy(HM).sub(O).applyAxisAngle(X, ro).add(O);
       cHaub(F, BR); cHaub2(h1, BR2); cEtai1(h1, h2.set(.2, .95, 4.35)); cEtai2(h1, h2.set(.2, .95, -4.35)); cDris(F, A); cDris2(F, h2.set(.35, 1.02, b * (p ? 1 - 2 * q : 1) * .5));
       cEcoute(B, h2.set(-.45, 1.05, b * (1 - 2 * a) * 1.3));
-      // pagaie : balaie sous le vent d'un bout à l'autre pendant le changement
-      const vise = p ? -.1 : mel(-.25, .7, s.pale); glisse += (vise - glisse) * Math.min(1, dt * 6);   // coulisse le long du manche, en appui sur le flanc
-      gPag.rotation.y = (b > 0 ? Math.PI : 0) + Math.PI * a; gPag.position.set(b * (1 - 2 * a) < 0 ? mel(-.392, -.409, borne(glisse / .7, 0, 1)) : mel(-.378, -.392, borne(glisse / .7, 0, 1)), Math.sin(Math.PI * lisse((p - .5) / .42)) * 1.1, 0);
-      gManche.rotation.y = 5 * RAD * b * (1 - 2 * a); gCoul.position.set(0, -.577 * glisse, -.817 * glisse);
+      // pagaie : bascule autour de la main haute ; pendant le changement, elle passe presque à plat, sous le vent, d'un bout à l'autre
+      glisse += ((p ? .3 : s.pale) - glisse) * Math.min(1, dt * 6); const en = borne(glisse, 0, 1), demi = Math.sin(Math.PI * a), cote = -b * (1 - 2 * a);   // cote +1 : la proue est en +z
+      gPag.rotation.y = Math.PI * (b < 0 ? a : 1 - a); gPag.position.set(PX + .46 * demi, 0, 0); gManche.rotation.z = -.03 * cote;
+      gCoul.rotation.x = (PENTE_RAME - mel(mel(28, 57, en), 6, demi)) * RAD;
       couvercle.visible = !s.chavire;
       // équipage
       const zb = b * (1 - 2 * a), y0 = 1, xe = mel(.45, 1.72, s.equip);
-      const en = borne((glisse + .25) / .95, 0, 1); barreur.position.set(-.2, y0, zb * mel(1.02, 1.36, en)); barreur.rotation.y = Math.atan2(-.5, zb || .01); barreur.buste.rotation.x = 1.05 * en;
+      // barreur debout, regard vers l'avant : main du côté du vent en haut du manche, l'autre à la hanche. Elles s'échangent pendant le changement de bout.
+      barreur.position.set(-.08 - .34 * demi, y0, zb * 1.22); barreur.rotation.y = (b < 0 ? -Math.PI * a : Math.PI * (1 + a)) - .1 * cote; barreur.buste.rotation.set(mel(.22, .06, en), -cote * mel(.62, .38, en), cote * mel(.04, .1, en));
       barreur.updateMatrix(); barreur.buste.updateMatrix(); for (const o of [gPag, gManche, gCoul]) o.updateMatrix(); M.copy(barreur.matrix).invert().multiply(gPag.matrix).multiply(gManche.matrix).multiply(gCoul.matrix);
-      for (const [ha, ba, e] of bras) {
-        h1.set(e * .19, .44, .02).applyMatrix4(barreur.buste.matrix); const loin = e * zb > 0 ? 0 : .2; h2.set(0, -.577 * loin, -.817 * loin).applyMatrix4(M);   // épaule, puis prise sur le manche
-        d.copy(h2).sub(h1); const l = Math.min(d.length(), BR_H + BR_B - .004); d.normalize(); const c = (l * l + BR_H * BR_H - BR_B * BR_B) / (2 * l), r = Math.sqrt(Math.max(0, BR_H * BR_H - c * c));
-        X2.set(e * .6, -1, 0); X2.addScaledVector(d, -X2.dot(d)).normalize(); h2.copy(h1).addScaledVector(d, l); X2.multiplyScalar(r).add(h1).addScaledVector(d, c); poser(ha, h1, X2); poser(ba, X2, h2);
-      }
+      this.prise = tenir(bras, barreur, M, PENTE_RAME * RAD, cote);
       ecoutier.position.set(.1, y0, zb * .72); ecoutier.rotation.y = b * zb > 0 ? Math.atan2(-1, -zb * .6) : 0;
       leste.position.set(xe, y0 + (xe > .7 ? .02 : 0), -.55); leste.rotation.y = -Math.PI / 2;
       if (p) { const z = borne(T.z, -3.3, 3.3), s1 = p < .14 ? p / .14 : p > .68 ? 1 - lisse((p - .68) / .25) : 1; porteur.position.set(mel(xe, Math.abs(z) > 1.6 ? .05 : T.x + .42, lisse(s1)), Math.abs(z) > 1.6 ? .9 : y0, mel(.55, z, lisse(s1))); porteur.rotation.y = e * b > 0 ? (b > 0 ? 0 : Math.PI) : (b > 0 ? 0 : Math.PI); }

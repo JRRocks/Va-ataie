@@ -1,4 +1,4 @@
-import sys,cv2,numpy as np,potrace,json
+import sys,re,cv2,numpy as np,potrace,json
 from concurrent.futures import ProcessPoolExecutor
 INV=1
 K=15.  # pixels par unité de dessin (case 160 x 100)
@@ -7,11 +7,18 @@ HOLO={(1,0):'#bda982',(1,1):'#f2e5c5',(2,0):'#d6342b',(2,1):'#f4e3bd'}
 EP={6:4,3:5,5:3,7:7,16:3,17:5}   # épaisseur minimale gardée aux pièces fines
 def lisse(M,s):return cv2.GaussianBlur(M.astype(np.float32),(0,0),s)>.5
 def chemin(M,tol,mn):
-    d=''
-    f=lambda p:f'{p.x/K:.1f} {p.y/K:.1f}'.replace('.0 ',' ').removesuffix('.0')
-    for c in potrace.Bitmap(np.asarray(M)==0 if INV else M).trace(turdsize=mn,alphamax=1.05,opticurve=True,opttolerance=tol):
-        d+='M'+f(c.start_point)
-        for s in c.segments:d+=('L'+f(s.c)+' '+f(s.end_point)) if s.is_corner else ('C'+f(s.c1)+' '+f(s.c2)+' '+f(s.end_point))
+    # coordonnées entières au dixième, relatives : à dessiner dans scale(.1)
+    d='';q=lambda p:(round(p.x/K*10),round(p.y/K*10))
+    def n(L):return ' '.join(map(str,L)).replace(' -','-')
+    for c in potrace.Bitmap(np.asarray(M)==0).trace(turdsize=mn,alphamax=1.05,opticurve=True,opttolerance=tol):
+        x,y=q(c.start_point);d+=f'M{x} {y}'.replace(' -','-')
+        for s in c.segments:
+            e=q(s.end_point)
+            if s.is_corner:
+                a=q(s.c);d+='l'+n([a[0]-x,a[1]-y,e[0]-a[0],e[1]-a[1]])
+            else:
+                a=q(s.c1);b=q(s.c2);d+='c'+n([a[0]-x,a[1]-y,b[0]-x,b[1]-y,e[0]-x,e[1]-y])
+            x,y=e
         d+='z'
     return d
 def formes(b,v,petit=False):
@@ -23,7 +30,7 @@ def formes(b,v,petit=False):
     if petit_c:S=S&(I!=6)
     sil=chemin(lisse(dil(S,3),s),tol,mn)
     # ordre : grandes surfaces, puis pièces fines, puis marins
-    for i in (2,1,4,15,5,14,7,3,16,17,6,10,11,12,13,8,9):
+    for i in (1,4,15,5,14,2,3,16,17,6,7,10,11,12,13,8,9):
         if petit_c and i==6:continue
         P=I==i
         if P.sum()<30:continue
@@ -39,7 +46,11 @@ def formes(b,v,petit=False):
             L.append((C[(i,t)],chemin(Q,tol,mn*3)))
         o.append([i,L])
     e=cv2.imread(f'{b}_{v}_eau.png',-1);E=lisse(dil(e[...,3]>99,3),3)
-    return dict(sil=sil,f=o,eau=chemin(E,2,150))
+    # surlignage : la pièce que le joueur commande, cordages de devant refermés
+    eI=np.round(e[...,2]/12).astype(int)*(e[...,3]>99);ferme=lambda M,n:cv2.morphologyEx(M.astype(np.uint8),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n)))>0
+    hl={'v':ferme(I==2,23),'r':ferme(dil(I==7,7*k),25),'e':ferme((a[...,0]>99)&(I>7)&(I<14),9)};hl={q:chemin(lisse(dil(M,3),s),tol,mn*3) for q,M in hl.items() if M.sum()>60}
+    R7=eI==7;hl['rb']=chemin(lisse(dil(R7,5*k),s),tol,mn*3) if R7.sum()>60 else ''
+    return dict(sil=sil,f=o,eau=chemin(E,2,150),hl=hl)
 def job(a):return a,formes(a[0],a[1],a[1][0] in'256')
 if __name__=='__main__':
     sf={'camakau':'','pahi':'p','holopuni':'h'};J=[(b,v) for b,x in sf.items() for v in['0'+x,'1'+x,'3'+x,'4'+x,'2pres','2trav','2larg','5a','6a']]
